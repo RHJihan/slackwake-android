@@ -111,7 +111,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
-fun SettingsRoute(viewModel: SettingsViewModel) {
+fun SettingsRoute(
+    viewModel: SettingsViewModel,
+    onReady: () -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val soundOptions by viewModel.soundOptions.collectAsStateWithLifecycle()
     val defaultLabel = stringResource(R.string.sound_default)
@@ -119,9 +122,11 @@ fun SettingsRoute(viewModel: SettingsViewModel) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.stopPreview() }
     // Until the saved settings arrive, state holds the defaults: drawing them would flash
-    // every changed switch from its default to its saved position (as MainActivity avoids
-    // for onboarding). The wait is a frame or two; the window background shows meanwhile.
-    if (state.loaded) SettingsScreen(state = state, soundOptions = soundOptions, viewModel = viewModel)
+    // every changed switch from its default to its saved position. Nothing is drawn until
+    // then; [onReady] tells MainActivity it can drop the splash screen.
+    if (!state.loaded) return
+    LaunchedEffect(Unit) { onReady() }
+    SettingsScreen(state = state, soundOptions = soundOptions, viewModel = viewModel)
 }
 
 /**

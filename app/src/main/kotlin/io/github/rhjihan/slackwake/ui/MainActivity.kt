@@ -7,11 +7,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,28 +34,42 @@ class MainViewModel
     constructor(
         settings: SettingsRepository,
     ) : ViewModel() {
-        /** null until settings have loaded, so the wrong screen never flashes up. */
+        /** null until settings have loaded (the splash screen stays up meanwhile). */
         val onboardingCompleted =
             settings.settings
                 .map { it.onboardingCompleted }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     }
 
-/** Single activity for settings and onboarding (the alert has its own activity/task). */
+/**
+ * Single activity for settings and onboarding (the alert has its own activity/task).
+ * The splash screen stays up until the first screen has its saved data, so the app
+ * never shows a blank frame or default values before the real ones.
+ */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private var firstScreenReady = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen().setKeepOnScreenCondition { !firstScreenReady }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        val onReady = { firstScreenReady = true }
         setContent {
             SlackWakeTheme {
                 val main: MainViewModel = hiltViewModel()
                 val done by main.onboardingCompleted.collectAsStateWithLifecycle()
                 Surface(Modifier.fillMaxSize()) {
                     when (done) {
-                        null -> Box(Modifier.fillMaxSize())
-                        false -> OnboardingScreen(hiltViewModel())
-                        true -> SettingsRoute(hiltViewModel())
+                        null -> Unit // still behind the splash screen
+                        false -> {
+                            LaunchedEffect(Unit) { onReady() }
+                            OnboardingScreen(hiltViewModel())
+                        }
+
+                        true -> {
+                            SettingsRoute(hiltViewModel(), onReady)
+                        }
                     }
                 }
             }

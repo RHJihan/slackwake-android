@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SPDX-License-Identifier: GPL-3.0-only
+  Copyright (C) 2026 Md. Rifat Hasan Jihan
+-->
+<resources>
+    <!-- Surface of the fallback (pre-Android 12) light scheme: Material 3 baseline. -->
+    <color name="window_background">#FFFEF7FF</color>
+
+    <!-- BrandGreen in ui/theme/Theme.kt; the darker end of the launcher icon's gradient. -->
+    <color name="brand_green">#FF1E9E6A</color>
+</resources>
