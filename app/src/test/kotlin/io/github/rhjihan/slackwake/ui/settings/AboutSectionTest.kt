@@ -39,6 +39,16 @@ class AboutSectionTest {
         assertTrue(started.hasCategory(Intent.CATEGORY_BROWSABLE))
     }
 
+    @Test fun `source row opens the GitHub repository`() {
+        compose.setContent { MaterialTheme { AboutSection(versionName = "1") } }
+        compose.onNodeWithText("github.com/RHJihan/slackwake-android").assertExists()
+        compose.onNodeWithTag("about_source").performClick()
+        val started = shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, started.action)
+        assertEquals("https://github.com/RHJihan/slackwake-android", started.dataString)
+        assertTrue(started.hasCategory(Intent.CATEGORY_BROWSABLE))
+    }
+
     @Test fun `license row opens the GPL v3 text`() {
         compose.setContent { MaterialTheme { AboutSection(versionName = "1") } }
         compose.onNodeWithText("GNU General Public License v3.0").assertExists()

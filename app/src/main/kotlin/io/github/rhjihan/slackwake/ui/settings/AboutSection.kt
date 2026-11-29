@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
@@ -34,13 +35,14 @@ import io.github.rhjihan.slackwake.R
 import io.github.rhjihan.slackwake.ui.theme.StatusColors
 
 /**
- * About: app + version, developer (linking to their website) and license. The link opens in the user's own
+ * About: app + version, developer (linking to their website), source repository and license. The link opens in the user's own
  * browser via ACTION_VIEW, so SlackWake itself still has no network access.
  */
 @Composable
 fun AboutSection(versionName: String = BuildConfig.VERSION_NAME) {
     val context = LocalContext.current
     val url = stringResource(R.string.about_website_url)
+    val sourceUrl = stringResource(R.string.about_source_url)
     val licenseUrl = stringResource(R.string.about_license_url)
     val noBrowser = stringResource(R.string.about_no_browser)
     val open: (String) -> Unit = { link ->
@@ -73,6 +75,14 @@ fun AboutSection(versionName: String = BuildConfig.VERSION_NAME) {
             tag = "about_developer",
             colors = colors,
         ) { open(url) }
+        LinkItem(
+            label = stringResource(R.string.about_source_label),
+            text = stringResource(R.string.about_source),
+            icon = Icons.Filled.Code,
+            onClickLabel = stringResource(R.string.about_open_source),
+            tag = "about_source",
+            colors = colors,
+        ) { open(sourceUrl) }
         LinkItem(
             label = stringResource(R.string.about_license_label),
             text = stringResource(R.string.about_license),
