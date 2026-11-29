@@ -345,7 +345,7 @@ private fun LazyListScope.homePage(
         Column {
             StatusPill(state.status)
             // Inset to line up with the card's content; its space is kept while blank.
-            NextScheduledStartLine(s, state.status.nextScheduledStart, Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp))
+            ScheduleStatusLine(s, state.status.schedule, Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp))
         }
     }
 

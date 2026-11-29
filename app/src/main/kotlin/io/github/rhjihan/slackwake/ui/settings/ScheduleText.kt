@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -33,7 +34,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import io.github.rhjihan.slackwake.R
+import io.github.rhjihan.slackwake.core.schedule.ScheduleStatus
 import io.github.rhjihan.slackwake.core.settings.AppSettings
+import io.github.rhjihan.slackwake.ui.theme.StatusColors
 import kotlinx.coroutines.delay
 import java.text.DateFormatSymbols
 import java.time.DayOfWeek
@@ -121,20 +124,24 @@ internal fun rememberMinuteClock(): ZonedDateTime {
 }
 
 /**
- * Home screen line under the status card: "Next scheduled start in 1 hr, 5 min · Mon 8:00
- * PM (9:00 AM New York)". [start] is shown in the phone's zone; when the schedule keeps
- * another zone, the same moment there follows in parentheses, its day added only when it
- * differs. The countdown follows a live minute clock. Drawn like the schedule summary in
- * Settings (icon + text).
+ * Home screen line under the status card, from the schedule's [status]:
+ * - outside: "Next scheduled start in 1 hr, 5 min · Mon 8:00 PM (9:00 AM New York)"
+ * - inside: "Inside schedule hours until Tue 8:00 AM (Mon 9:00 PM New York)"
  *
- * With no [start] (schedule off, monitoring disabled, or it never turns on) the line is
+ * Times are in the phone's zone; when the schedule keeps another zone, the same moment
+ * there follows in parentheses, its day added only when it differs. The countdown follows
+ * a live minute clock. Drawn like the schedule summary in Settings (icon + text), the clock
+ * colored by [ScheduleStatus.color].
+ *
+ * With nothing to say (no schedule, monitoring disabled, or no change ahead) the line is
  * blank but keeps its height, sized for the longest text it could show in this language
- * and font size, so switching the schedule doesn't shift the screen.
+ * and font size, so switching the schedule or crossing a window edge doesn't shift the
+ * screen.
  */
 @Composable
-internal fun NextScheduledStartLine(
+internal fun ScheduleStatusLine(
     s: AppSettings,
-    start: ZonedDateTime?,
+    status: ScheduleStatus?,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -143,47 +150,70 @@ internal fun NextScheduledStartLine(
     val zone = s.scheduleZone(now.zone)
     // Same rules = same clock (an alias of the phone's zone counts as the phone's).
     val ownZone = zone.rules != now.zone.rules
-    val city = describeZone(zone.id, locale, (start ?: now).toInstant()).city
+    val city = describeZone(zone.id, locale, now.toInstant()).city
 
+    /** [time] in the phone's zone, plus the same moment in the schedule's zone if it differs. */
     @Composable
     fun line(
-        wait: String,
-        here: String,
-        there: String,
-    ): String =
-        if (ownZone) {
-            stringResource(R.string.schedule_next_start_in_zone, wait, here, there, city)
-        } else {
-            stringResource(R.string.schedule_next_start_in, wait, here)
+        time: ZonedDateTime,
+        wait: String?,
+        today: LocalDate = now.withZoneSameInstant(time.zone).toLocalDate(),
+    ): String {
+        val here = formatDayTime(context, time.toLocalDateTime(), today, locale)
+        val there = formatDayTime(context, time.withZoneSameInstant(zone).toLocalDateTime(), time.toLocalDate(), locale)
+        return when {
+            wait != null && ownZone -> stringResource(R.string.schedule_next_start_in_zone, wait, here, there, city)
+            wait != null -> stringResource(R.string.schedule_next_start_in, wait, here)
+            ownZone -> stringResource(R.string.schedule_inside_until_zone, here, there, city)
+            else -> stringResource(R.string.schedule_inside_until, here)
         }
+    }
 
-    // Longest case: the widest short day name on both sides, 12 o'clock, longest countdown.
+    // Longest case of either form: the widest short day name on both sides, 12 o'clock,
+    // longest countdown. Laid out invisibly underneath to reserve the height.
     val widestDay = DayOfWeek.entries.maxBy { it.getDisplayName(TextStyle.SHORT, locale).length }
-    val sample = now.toLocalDate().with(TemporalAdjusters.next(widestDay)).atTime(LocalTime.NOON)
-    val sampleTime = formatDayTime(context, sample, sample.toLocalDate().minusDays(1), locale)
+    val sample =
+        now
+            .toLocalDate()
+            .with(TemporalAdjusters.next(widestDay))
+            .atTime(LocalTime.NOON)
+            .atZone(now.zone)
     val longestWait = listOf(now.plusDays(6).plusHours(23), now.plusHours(23).plusMinutes(59)).map { formatTimeUntil(now, it, locale) }.maxBy { it.length }
-    val longest = line(longestWait, sampleTime, sampleTime)
+    val sampleToday = sample.toLocalDate().minusDays(1)
+    val longest = listOf(line(sample, longestWait, sampleToday), line(sample, null, sampleToday))
 
     val text =
-        start?.let {
-            val here = formatDayTime(context, it.toLocalDateTime(), now.withZoneSameInstant(it.zone).toLocalDate(), locale)
-            val there = formatDayTime(context, it.withZoneSameInstant(zone).toLocalDateTime(), it.toLocalDate(), locale)
-            line(formatTimeUntil(now, it, locale), here, there)
+        when (status) {
+            is ScheduleStatus.Outside -> status.nextStart?.let { line(it, formatTimeUntil(now, it, locale)) }
+            is ScheduleStatus.Inside -> status.until?.let { line(it, null) }
+            null -> null
         }
 
-    Row(modifier.testTag("next_scheduled_start"), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.testTag("schedule_status"), verticalAlignment = Alignment.CenterVertically) {
         Icon(
             Icons.Filled.Schedule,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = status?.color() ?: Color.Unspecified,
             modifier = Modifier.alpha(if (text != null) 1f else 0f),
         )
         Box(Modifier.padding(start = 8.dp)) {
-            // Invisible and silent: only reserves the height.
-            Text(longest, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.alpha(0f).clearAndSetSemantics {})
+            // Invisible and silent: only reserve the height.
+            longest.forEach {
+                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.alpha(0f).clearAndSetSemantics {})
+            }
             if (text != null) {
                 Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
 }
+
+/**
+ * The status palette, so the clock reads like the status bell above it: green inside the
+ * schedule (alerts can fire, as when Armed), amber outside it (on hold, as when Paused).
+ */
+internal fun ScheduleStatus.color(): Color =
+    when (this) {
+        is ScheduleStatus.Inside -> StatusColors.Armed
+        is ScheduleStatus.Outside -> StatusColors.Paused
+    }

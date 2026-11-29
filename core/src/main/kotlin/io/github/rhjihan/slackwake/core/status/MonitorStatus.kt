@@ -3,7 +3,7 @@
 
 package io.github.rhjihan.slackwake.core.status
 
-import java.time.ZonedDateTime
+import io.github.rhjihan.slackwake.core.schedule.ScheduleStatus
 
 /**
  * Tile subtitle / status-pill state. Windows called these Active / Idle / Disabled
@@ -51,8 +51,8 @@ data class MonitorStatus(
     val detail: StatusDetail,
     /** Most severe outstanding problem, surfaced instead of / next to the detail. */
     val problem: Problem?,
-    /** When "Monitor on a schedule" next turns on, in the phone's zone; null if not applicable. */
-    val nextScheduledStart: ZonedDateTime? = null,
+    /** Where "Monitor on a schedule" stands; null when it is off or monitoring is disabled. */
+    val schedule: ScheduleStatus? = null,
 )
 
 /** Port of MainViewModel.ComputeStatusText. */
@@ -62,17 +62,16 @@ object StatusCalculator {
         armed: Boolean,
         allowListActive: Boolean,
         problems: Collection<Problem>,
-        inSchedule: Boolean = true,
-        nextScheduledStart: ZonedDateTime? = null,
+        schedule: ScheduleStatus? = null,
     ): MonitorStatus {
-        // Disabled never starts on its own, so no upcoming start is shown.
+        // Disabled ignores the schedule, so none is reported.
         if (!enabled) return MonitorStatus(MonitorState.DISABLED, StatusDetail.DISABLED, null)
         val problem = Problem.entries.firstOrNull { it in problems }
         return when {
-            !inSchedule -> MonitorStatus(MonitorState.PAUSED, StatusDetail.PAUSED_OFF_SCHEDULE, problem, nextScheduledStart)
-            !armed -> MonitorStatus(MonitorState.PAUSED, StatusDetail.PAUSED_PRESENT, problem, nextScheduledStart)
-            allowListActive -> MonitorStatus(MonitorState.ARMED, StatusDetail.ARMED_KEYWORDS_ONLY, problem, nextScheduledStart)
-            else -> MonitorStatus(MonitorState.ARMED, StatusDetail.ARMED_ALL, problem, nextScheduledStart)
+            schedule is ScheduleStatus.Outside -> MonitorStatus(MonitorState.PAUSED, StatusDetail.PAUSED_OFF_SCHEDULE, problem, schedule)
+            !armed -> MonitorStatus(MonitorState.PAUSED, StatusDetail.PAUSED_PRESENT, problem, schedule)
+            allowListActive -> MonitorStatus(MonitorState.ARMED, StatusDetail.ARMED_KEYWORDS_ONLY, problem, schedule)
+            else -> MonitorStatus(MonitorState.ARMED, StatusDetail.ARMED_ALL, problem, schedule)
         }
     }
 }

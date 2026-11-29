@@ -110,22 +110,6 @@ class WeeklyScheduleTest {
         assertNull(WeeklySchedule.nextChange(days, at(1, 10)))
     }
 
-    @Test fun `next start is the next opening when off`() {
-        val days = only(0, win(9, 17))
-        assertEquals(at(1, 9), WeeklySchedule.nextStart(days, at(1, 8)))
-        assertEquals(LocalDateTime.of(2026, 11, 30, 9, 0), WeeklySchedule.nextStart(days, at(1, 17)))
-    }
-
-    @Test fun `next start while on is the opening after the current block`() {
-        val days = only(0, win(23, 7)).toMutableList().also { it[1] = win(7, 12) } // Mon 23-07 touches Tue 07-12
-        assertEquals(LocalDateTime.of(2026, 11, 30, 23, 0), WeeklySchedule.nextStart(days, at(2, 8)))
-    }
-
-    @Test fun `no next start when always on or never on`() {
-        assertNull(WeeklySchedule.nextStart(List(7) { win(0, 0) }, at(3, 12)))
-        assertNull(WeeklySchedule.nextStart(List(7) { off }, at(3, 12)))
-    }
-
     @Test fun `default is weekdays nine to six and the schedule itself starts off`() {
         val s = AppSettings()
         assertFalse(s.scheduleEnabled)
@@ -167,12 +151,25 @@ class WeeklyScheduleTest {
         assertFalse(s.inSchedule(LocalDateTime.of(2026, 11, 24, 19, 0).atZone(dhaka)))
     }
 
-    @Test fun `next schedule start is reported in the phone's zone`() {
+    @Test fun `schedule status outside gives the next start in the phone's zone`() {
         val s = AppSettings(scheduleEnabled = true, scheduleTimeZone = "America/New_York")
         // 10:00 Mon in Dhaka = 23:00 Sun in New York; next start 09:00 Mon EST = 20:00 Mon Dhaka.
         val now = LocalDateTime.of(2026, 11, 23, 10, 0).atZone(dhaka)
-        assertEquals(LocalDateTime.of(2026, 11, 23, 20, 0).atZone(dhaka), s.nextScheduleStart(now))
-        assertNull(s.copy(scheduleEnabled = false).nextScheduleStart(now))
+        assertEquals(ScheduleStatus.Outside(LocalDateTime.of(2026, 11, 23, 20, 0).atZone(dhaka)), s.scheduleStatus(now))
+        assertNull(s.copy(scheduleEnabled = false).scheduleStatus(now))
+    }
+
+    @Test fun `schedule status inside gives the end in the phone's zone`() {
+        val s = AppSettings(scheduleEnabled = true, scheduleTimeZone = "America/New_York")
+        // 21:00 Mon in Dhaka = 10:00 Mon in New York; window ends 18:00 EST = 05:00 Tue Dhaka.
+        val now = LocalDateTime.of(2026, 11, 23, 21, 0).atZone(dhaka)
+        assertEquals(ScheduleStatus.Inside(LocalDateTime.of(2026, 11, 24, 5, 0).atZone(dhaka)), s.scheduleStatus(now))
+    }
+
+    @Test fun `schedule status has no change when always on or never on`() {
+        val now = at(3, 12).atZone(ZoneOffset.UTC)
+        assertEquals(ScheduleStatus.Inside(null), AppSettings(scheduleEnabled = true, scheduleDays = List(7) { win(0, 0) }).scheduleStatus(now))
+        assertEquals(ScheduleStatus.Outside(null), AppSettings(scheduleEnabled = true, scheduleDays = List(7) { off }).scheduleStatus(now))
     }
 
     @Test fun `blank or invalid zone follows the phone`() {

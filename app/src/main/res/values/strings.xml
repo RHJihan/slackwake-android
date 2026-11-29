@@ -108,6 +108,8 @@
     <string name="schedule_with_phone_time">%1$s (%2$s your time)</string>
     <string name="schedule_next_start_in">Next scheduled start in %1$s · %2$s</string>
     <string name="schedule_next_start_in_zone">Next scheduled start in %1$s · %2$s (%3$s %4$s)</string>
+    <string name="schedule_inside_until">Inside schedule hours until %1$s</string>
+    <string name="schedule_inside_until_zone">Inside schedule hours until %1$s (%2$s %3$s)</string>
 
     <!-- Schedule time zone -->
     <string name="tz_title">Time zone</string>

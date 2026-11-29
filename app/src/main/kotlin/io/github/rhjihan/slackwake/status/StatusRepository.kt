@@ -73,15 +73,12 @@ class StatusRepository
             s: AppSettings,
             connected: Boolean,
             prereqs: PrereqState,
-        ): MonitorStatus {
-            val now = wallClock.now()
-            return StatusCalculator.compute(
+        ): MonitorStatus =
+            StatusCalculator.compute(
                 enabled = s.enabled,
                 armed = monitor.isArmed(s),
-                inSchedule = s.inSchedule(now),
-                nextScheduledStart = s.nextScheduleStart(now),
+                schedule = s.scheduleStatus(wallClock.now()),
                 allowListActive = s.allowListActive,
                 problems = prereqs.problems(connected),
             )
-        }
     }

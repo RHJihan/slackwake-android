@@ -18,7 +18,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.rhjihan.slackwake.core.schedule.ScheduleStatus
 import io.github.rhjihan.slackwake.core.settings.AppSettings
+import io.github.rhjihan.slackwake.ui.theme.StatusColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -60,26 +62,36 @@ class ScheduleTextTest {
         assertEquals("1 day", formatTimeUntil(now, now.plusDays(1).plusMinutes(30), Locale.US))
     }
 
-    @Test fun `next start line keeps its height and stays silent while blank`() {
+    @Test fun `schedule line keeps one height blank, outside and inside, and is silent while blank`() {
         val settings = AppSettings(scheduleEnabled = true, scheduleTimeZone = "America/New_York")
-        var start by mutableStateOf<ZonedDateTime?>(null)
-        compose.setContent { MaterialTheme { Column(Modifier.width(360.dp)) { NextScheduledStartLine(settings, start) } } }
+        var status by mutableStateOf<ScheduleStatus?>(null)
+        compose.setContent { MaterialTheme { Column(Modifier.width(360.dp)) { ScheduleStatusLine(settings, status) } } }
         // Blank: space reserved, but nothing for TalkBack to read.
-        compose.onNodeWithText("Next scheduled start", substring = true).assertDoesNotExist()
-        val height = compose.onNodeWithTag("next_scheduled_start").getUnclippedBoundsInRoot().height
+        compose.onNodeWithText("schedule", substring = true, ignoreCase = true).assertDoesNotExist()
+        val height = compose.onNodeWithTag("schedule_status").getUnclippedBoundsInRoot().height
         assertTrue(height > 0.dp)
 
-        start = ZonedDateTime.now().plusHours(1)
+        status = ScheduleStatus.Outside(ZonedDateTime.now().plusHours(1))
         compose.onNodeWithText("Next scheduled start in", substring = true).assertExists()
-        compose.onNodeWithTag("next_scheduled_start").assertHeightIsEqualTo(height)
+        compose.onNodeWithTag("schedule_status").assertHeightIsEqualTo(height)
+
+        status = ScheduleStatus.Inside(ZonedDateTime.now().plusHours(1))
+        compose.onNodeWithText("Inside schedule hours until", substring = true).assertExists()
+        compose.onNodeWithTag("schedule_status").assertHeightIsEqualTo(height)
     }
 
-    @Test fun `next start line names the schedule's zone only when it is not the phone's`() {
+    @Test fun `schedule line names the schedule's zone only when it is not the phone's`() {
         var settings by mutableStateOf(AppSettings(scheduleEnabled = true, scheduleTimeZone = ""))
-        val start = ZonedDateTime.now().plusHours(1)
-        compose.setContent { MaterialTheme { NextScheduledStartLine(settings, start) } }
+        val until = ZonedDateTime.now().plusHours(1)
+        compose.setContent { MaterialTheme { ScheduleStatusLine(settings, ScheduleStatus.Inside(until)) } }
+        compose.onNodeWithText("Inside schedule hours until", substring = true).assertExists()
         compose.onNodeWithText("(", substring = true).assertDoesNotExist()
-        settings = settings.copy(scheduleTimeZone = if (start.zone.rules == ZoneId.of("Asia/Tokyo").rules) "America/New_York" else "Asia/Tokyo")
+        settings = settings.copy(scheduleTimeZone = if (until.zone.rules == ZoneId.of("Asia/Tokyo").rules) "America/New_York" else "Asia/Tokyo")
         compose.onNodeWithText("(", substring = true).assertExists()
+    }
+
+    @Test fun `clock uses the status colors - green inside, amber outside`() {
+        assertEquals(StatusColors.Armed, ScheduleStatus.Inside(null).color())
+        assertEquals(StatusColors.Paused, ScheduleStatus.Outside(null).color())
     }
 }

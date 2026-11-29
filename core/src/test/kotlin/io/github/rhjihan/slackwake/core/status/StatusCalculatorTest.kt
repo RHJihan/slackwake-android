@@ -3,6 +3,7 @@
 
 package io.github.rhjihan.slackwake.core.status
 
+import io.github.rhjihan.slackwake.core.schedule.ScheduleStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -48,18 +49,21 @@ class StatusCalculatorTest {
     }
 
     @Test fun `outside the schedule is paused with its own sentence`() {
-        val s = StatusCalculator.compute(enabled = true, armed = false, allowListActive = false, problems = emptyList(), inSchedule = false)
-        assertEquals(MonitorStatus(MonitorState.PAUSED, StatusDetail.PAUSED_OFF_SCHEDULE, null), s)
-        val off = StatusCalculator.compute(enabled = false, armed = false, allowListActive = false, problems = emptyList(), inSchedule = false)
+        val outside = ScheduleStatus.Outside(null)
+        val s = StatusCalculator.compute(enabled = true, armed = false, allowListActive = false, problems = emptyList(), schedule = outside)
+        assertEquals(MonitorStatus(MonitorState.PAUSED, StatusDetail.PAUSED_OFF_SCHEDULE, null, outside), s)
+        val off = StatusCalculator.compute(enabled = false, armed = false, allowListActive = false, problems = emptyList(), schedule = outside)
         assertEquals("disabled wins over schedule", MonitorState.DISABLED, off.state)
     }
 
-    @Test fun `next scheduled start is kept unless monitoring is disabled`() {
-        val start = ZonedDateTime.of(2026, 11, 30, 9, 0, 0, 0, ZoneOffset.UTC)
-        val paused = StatusCalculator.compute(true, false, false, emptyList(), inSchedule = false, nextScheduledStart = start)
-        assertEquals(start, paused.nextScheduledStart)
-        val armed = StatusCalculator.compute(true, true, false, emptyList(), nextScheduledStart = start)
-        assertEquals(start, armed.nextScheduledStart)
-        assertNull(StatusCalculator.compute(false, true, false, emptyList(), nextScheduledStart = start).nextScheduledStart)
+    @Test fun `schedule status is kept unless monitoring is disabled`() {
+        val time = ZonedDateTime.of(2026, 11, 30, 9, 0, 0, 0, ZoneOffset.UTC)
+        val outside = ScheduleStatus.Outside(time)
+        assertEquals(outside, StatusCalculator.compute(true, false, false, emptyList(), schedule = outside).schedule)
+        val inside = ScheduleStatus.Inside(time)
+        val armed = StatusCalculator.compute(true, true, false, emptyList(), schedule = inside)
+        assertEquals(MonitorState.ARMED, armed.state)
+        assertEquals(inside, armed.schedule)
+        assertNull(StatusCalculator.compute(false, true, false, emptyList(), schedule = inside).schedule)
     }
 }

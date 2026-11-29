@@ -5,6 +5,7 @@ package io.github.rhjihan.slackwake.core.settings
 
 import io.github.rhjihan.slackwake.core.color.ColorUtil
 import io.github.rhjihan.slackwake.core.schedule.DayWindow
+import io.github.rhjihan.slackwake.core.schedule.ScheduleStatus
 import io.github.rhjihan.slackwake.core.schedule.ScheduleZones
 import io.github.rhjihan.slackwake.core.schedule.TimeZoneCatalog
 import io.github.rhjihan.slackwake.core.schedule.WeeklySchedule
@@ -136,15 +137,15 @@ data class AppSettings(
     fun inSchedule(now: ZonedDateTime): Boolean = !scheduleEnabled || WeeklySchedule.isActive(scheduleDays, scheduleLocalTime(now))
 
     /**
-     * When the schedule next turns on, in [now]'s zone (the phone's); null when there is no
-     * schedule or it never turns on (see [WeeklySchedule.nextStart]).
+     * Whether [now] is inside the schedule and when that next changes, with times in [now]'s
+     * zone (the phone's); null when there is no schedule.
      */
-    fun nextScheduleStart(now: ZonedDateTime): ZonedDateTime? =
-        if (!scheduleEnabled) {
-            null
-        } else {
-            WeeklySchedule.nextStart(scheduleDays, scheduleLocalTime(now))?.atZone(scheduleZone(now.zone))?.withZoneSameInstant(now.zone)
-        }
+    fun scheduleStatus(now: ZonedDateTime): ScheduleStatus? {
+        if (!scheduleEnabled) return null
+        val local = scheduleLocalTime(now)
+        val change = WeeklySchedule.nextChange(scheduleDays, local)?.atZone(scheduleZone(now.zone))?.withZoneSameInstant(now.zone)
+        return if (WeeklySchedule.isActive(scheduleDays, local)) ScheduleStatus.Inside(until = change) else ScheduleStatus.Outside(nextStart = change)
+    }
 
     /** True when the allow-list is on AND has text — only then does it restrict anything. */
     val allowListActive: Boolean

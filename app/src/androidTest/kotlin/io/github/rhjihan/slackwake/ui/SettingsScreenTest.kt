@@ -75,12 +75,13 @@ class SettingsScreenTest {
         assertFalse(runBlocking { settings.current().soundEnabled })
     }
 
-    @Test fun scheduleQuickToggleShowsNextStartUnderStatus() {
-        compose.onNodeWithText("Next scheduled start", substring = true).assertDoesNotExist()
+    @Test fun scheduleQuickToggleShowsScheduleUnderStatus() {
+        // Default schedule (weekdays 9 to 6): inside or outside it depending on when this runs.
+        val scheduleLine = hasText("Next scheduled start", substring = true) or hasText("Inside schedule hours", substring = true)
+        compose.onAllNodes(scheduleLine).assertCountEquals(0)
         compose.onNodeWithTag("toggle_schedule").assertIsOff().performClick()
         compose.waitUntil(5_000) { runBlocking { settings.current().scheduleEnabled } }
-        // Default schedule (weekdays 9 to 6) always has an upcoming start.
-        compose.onNodeWithText("Next scheduled start", substring = true).assertExists()
+        compose.onAllNodes(scheduleLine).assertCountEquals(1)
     }
 
     @Test fun soundPreviewStopsWhenLeavingThePage() {

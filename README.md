@@ -214,7 +214,7 @@ Stored at `files/datastore/settings.json` in app-private storage, using the **sa
   - **Armed** (green bell): locked long enough; the next Slack ping fires an alert.
   - **Paused** (amber outline): monitoring is on, but you're using the phone or it's outside your schedule. While you're looking at the settings screen it will always say Paused.
   - **Disabled** (slashed): monitoring is off.
-- **Next scheduled start**: with a schedule on, Home shows when monitoring next turns on, e.g. "Next scheduled start in 1 hr, 5 min · Mon 8:00 PM (9:00 AM New York)". The time is in the phone's zone; the schedule's own time and zone follow in parentheses only when its zone differs.
+- **Schedule at a glance**: with a schedule on, Home shows under the status card either when monitoring next turns on ("Next scheduled start in 1 hr, 5 min · Mon 8:00 PM (9:00 AM New York)", amber clock) or, inside the schedule, when it ends ("Inside schedule hours until Tue 8:00 AM (Mon 9:00 PM New York)", green clock). Times are in the phone's zone; the schedule's own time and zone follow in parentheses only when its zone differs.
 - **Quick toggles**: Home has Enable monitoring, Monitor on a schedule, Sound alert, Vibration, Visual alert, Stop alert automatically. Long-press the launcher icon for Enable monitoring, Sound alert, Visual alert and Stop alert automatically.
 - **Test alert**: "Test alert with current settings" shows the real alert immediately, bypassing the away check.
 - **Dismiss**: tap, back, any key, or the notification's Dismiss action. The alert re-arms after you unlock and then leave the phone locked for the timeout again.
