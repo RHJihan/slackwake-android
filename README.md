@@ -194,11 +194,11 @@ Stored at `files/datastore/settings.json` in app-private storage, using the **sa
 | `VibrationRampSeconds` | int | `30` | *Android only.* Gradual build-up time. Clamped **5–120 s**. |
 | `KeywordFilterEnabled` | bool | `false` | Mute by keyword (block-list). |
 | `KeywordFilterText` | string | `""` | Comma/newline separated; `"quoted phrases"` verbatim (commas allowed); `//` prefix comments an entry out; case-insensitive substring over sender + channel + text; Slack `* _ ~ \`` formatting ignored. |
-| `KeywordAllowEnabled` | bool | `false` | Alert only by keyword (allow-list). Empty list is inert. Status reads "armed only for pings matching your keywords". |
+| `KeywordAllowEnabled` | bool | `false` | Alert only by keyword (allow-list). Empty list is inert. Status reads "Only keyword pings wake you." |
 | `KeywordAllowText` | string | `""` | Same rules as `KeywordFilterText`. Muting wins on overlap. |
 | `VerboseDiagnostics` | bool | `false` | *Android only.* Also log notification titles/text. Warning shown when enabled. |
 | `OnboardingCompleted` | bool | `false` | *Android only.* |
-| `ScheduleEnabled` | bool | `false` | *Android only.* Only alert inside the per-day windows below. Checked when a ping arrives (no alarms or timers), so it is exact and unaffected by Doze. Status reads "Paused: outside your monitoring schedule" outside them. Also a quick toggle on Home. |
+| `ScheduleEnabled` | bool | `false` | *Android only.* Only alert inside the per-day windows below. Checked when a ping arrives (no alarms or timers), so it is exact and unaffected by Doze. Outside them, status reads "Paused" with "Outside your schedule." Also a quick toggle on Home. |
 | `ScheduleTimeZone` | string | `""` | *Android only.* IANA zone ID the schedule's times are in (e.g. `America/New_York`); empty = follow the phone's zone. Stored as an ID so the zone's DST rules apply; an invalid ID falls back to the phone's zone. The Schedule section shows the zone and, when it isn't the phone's, its current time. |
 | `ScheduleDays` | list | Mon–Fri 09:00–18:00, Sat/Sun off | *Android only.* Seven `{Enabled, StartMinute, EndMinute}` entries, Monday first; minutes after local midnight. A window belongs to the day it starts: if the end is at or before the start it runs into the next day (Mon 23:00–07:00 = Mon 11 PM → Tue 7 AM). Start = end means 24 hours. Overlapping windows merge. |
 | `PhotosensitivityWarningDismissed` | bool | `false` | *Android only.* "Don’t show this again" was ticked on the flash warning (only saved when you confirm). |

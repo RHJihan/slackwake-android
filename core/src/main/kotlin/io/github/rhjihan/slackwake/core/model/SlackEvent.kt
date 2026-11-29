@@ -15,7 +15,7 @@ data class SlackEvent(
             SlackEvent(
                 sender = "Test user",
                 channel = "#slackwake-test",
-                text = "This is a preview of your SlackWake overlay. Tap anywhere, press back, or press any key to dismiss.",
+                text = "This is a preview of your SlackWake overlay. Tap anywhere or press any key to dismiss.",
             )
     }
 }

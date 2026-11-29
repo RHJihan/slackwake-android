@@ -61,7 +61,10 @@ class MainActivity : ComponentActivity() {
                 val done by main.onboardingCompleted.collectAsStateWithLifecycle()
                 Surface(Modifier.fillMaxSize()) {
                     when (done) {
-                        null -> Unit // still behind the splash screen
+                        null -> {
+                            // Still behind the splash screen.
+                        }
+
                         false -> {
                             LaunchedEffect(Unit) { onReady() }
                             OnboardingScreen(hiltViewModel())

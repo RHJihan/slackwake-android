@@ -100,7 +100,7 @@ class ComponentsTest {
             }
         }
         compose
-            .onNodeWithContentDescription("armed only for pings matching your keywords", substring = true)
+            .onNodeWithContentDescription("Only keyword pings wake you", substring = true)
             .assertExists()
         compose.onNodeWithContentDescription("Status: Armed.", substring = true).assertExists()
         compose.onNodeWithContentDescription("heads-up notification", substring = true).assertExists()

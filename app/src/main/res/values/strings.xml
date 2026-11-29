@@ -27,11 +27,11 @@
     <string name="state_armed">Armed</string>
     <string name="state_paused">Paused</string>
     <string name="state_disabled">Disabled</string>
-    <string name="status_disabled">Disabled</string>
-    <string name="status_paused">Paused: alerts paused while you\'re using your device</string>
-    <string name="status_armed_all">Armed: overlay armed for the next Slack ping</string>
-    <string name="status_off_schedule">Paused: outside your monitoring schedule</string>
-    <string name="status_armed_keywords">Armed: overlay armed only for pings matching your keywords</string>
+    <string name="status_disabled">Slack pings won\'t wake you.</string>
+    <string name="status_paused">Waiting until you\'re away.</string>
+    <string name="status_armed_all">The next Slack ping wakes you.</string>
+    <string name="status_off_schedule">Outside your schedule.</string>
+    <string name="status_armed_keywords">Only keyword pings wake you.</string>
     <string name="problem_listener_missing">Notification access is off, so SlackWake can\'t see Slack notifications.</string>
     <string name="problem_listener_disconnected">Waiting for Android to connect the notification listener.</string>
     <string name="problem_notifications_blocked">Notifications are blocked: alerts will only play a sound.</string>
