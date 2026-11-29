@@ -22,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.github.rhjihan.slackwake.data.settings.SettingsRepository
+import io.github.rhjihan.slackwake.sound.PreviewPlayer
 import io.github.rhjihan.slackwake.vibration.AlertVibrationSource
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
@@ -46,6 +47,8 @@ class SettingsScreenTest {
 
     @Inject lateinit var vibrator: AlertVibrationSource
 
+    @Inject lateinit var preview: PreviewPlayer
+
     @Before fun setUp() {
         hilt.inject()
         runBlocking {
@@ -58,6 +61,7 @@ class SettingsScreenTest {
                     photosensitivityWarningDismissed = false,
                     keywordFilterEnabled = false,
                     keywordAllowEnabled = false,
+                    scheduleEnabled = false,
                 )
             }
         }
@@ -69,6 +73,22 @@ class SettingsScreenTest {
         compose.onNodeWithTag("toggle_sound").assertIsOff()
         compose.waitUntil(5_000) { runBlocking { !settings.current().soundEnabled } }
         assertFalse(runBlocking { settings.current().soundEnabled })
+    }
+
+    @Test fun scheduleQuickToggleShowsNextStartUnderStatus() {
+        compose.onNodeWithText("Next scheduled start", substring = true).assertDoesNotExist()
+        compose.onNodeWithTag("toggle_schedule").assertIsOff().performClick()
+        compose.waitUntil(5_000) { runBlocking { settings.current().scheduleEnabled } }
+        // Default schedule (weekdays 9 to 6) always has an upcoming start.
+        compose.onNodeWithText("Next scheduled start", substring = true).assertExists()
+    }
+
+    @Test fun soundPreviewStopsWhenLeavingThePage() {
+        compose.onNodeWithTag("tab_alerts").performClick()
+        compose.onNodeWithContentDescription("Preview sound").performClick()
+        compose.waitUntil(5_000) { preview.playing.value != null }
+        compose.onNodeWithTag("tab_home").performClick()
+        compose.waitUntil(5_000) { preview.playing.value == null }
     }
 
     @Test fun enablingFlashAsksForConfirmation() {

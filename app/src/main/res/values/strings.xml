@@ -19,7 +19,7 @@
     <string name="alert_channel">Channel: %1$s</string>
     <string name="alert_from">From: %1$s</string>
     <string name="alert_no_preview">(no preview available)</string>
-    <string name="alert_dismiss_hint">Tap anywhere, press back, or press any key to dismiss</string>
+    <string name="alert_dismiss_hint">Tap anywhere or press any key to dismiss</string>
     <string name="alert_dismiss_a11y">Dismiss alert</string>
     <string name="alert_a11y_description">Slack alert. Double-tap to dismiss.</string>
 
@@ -106,6 +106,8 @@
     <string name="schedule_copy_all">All days</string>
     <string name="schedule_save">Save</string>
     <string name="schedule_with_phone_time">%1$s (%2$s your time)</string>
+    <string name="schedule_next_start_in">Next scheduled start in %1$s · %2$s</string>
+    <string name="schedule_next_start_in_zone">Next scheduled start in %1$s · %2$s (%3$s %4$s)</string>
 
     <!-- Schedule time zone -->
     <string name="tz_title">Time zone</string>
@@ -148,12 +150,12 @@
     <string name="alert_delay_caption">Wait this long after the alert appears before sound, vibration and flash start.</string>
 
     <string name="mute_title">Mute by keyword</string>
-    <string name="mute_caption">Skip the alert, sound, and flash for matching pings — everything else still wakes you.</string>
+    <string name="mute_caption">Skip the alert, sound, and flash for matching pings. Everything else still wakes you.</string>
     <string name="mute_field">Muted keywords</string>
     <string name="mute_help">A ping is muted when its sender, channel, or text contains any of these (case-insensitive). Wrap a phrase in double quotes to match it exactly, including commas. Prefix an entry with // to comment it out.</string>
     <string name="mute_placeholder">standup, #random, \"This is a test notification\"</string>
     <string name="allow_title">Alert only by keyword</string>
-    <string name="allow_caption">Wake you only for matching pings — everything else stays silent.</string>
+    <string name="allow_caption">Wake you only for matching pings. Everything else stays silent.</string>
     <string name="allow_field">Allowed keywords</string>
     <string name="allow_help">Only pings whose sender, channel, or text contains one of these will wake you (case-insensitive). Wrap a phrase in double quotes to match it exactly, including commas. Prefix an entry with // to comment it out. Leave empty to disable.</string>
     <string name="allow_placeholder">@here, #incidents, \"on call\"</string>

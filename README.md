@@ -2,7 +2,7 @@
 
 # SlackWake for Android
 
-**A native Android app that takes over your screen with an alarm when Slack pings you — but only while your phone has been locked and unattended.**
+**A native Android app that takes over your screen with an alarm when Slack pings you, but only while your phone has been locked and unattended.**
 
 When you're using your phone, Slack's own notifications do the job and SlackWake stays out of the way. When your phone has been sitting locked for a while, the next Slack message lights up the screen (and any connected presentation display) with an unmissable alert, a looping alarm sound and an optional color flash.
 
@@ -48,22 +48,22 @@ SlackWake treats a phone that has been **locked continuously** for longer than a
 
 ## Features
 
-- **Away-gated alerts** — alerts fire only after the phone has been locked for the away timeout (default 5 minutes). Being woken by a notification does *not* count as being back; only unlocking does.
-- **Fullscreen alert over the lock screen** — turns the screen on, keeps it on, hides the system bars. Mirrored on any connected presentation display (casting/HDMI).
-- **No pop-up over the alert** — while the alert screen is showing, its notification sits quietly in the shade (“Active alert” channel) instead of popping up over it. The heads-up pop-up is used only when the full-screen alert isn’t allowed.
-- **Always a notification, sound and vibration** — even if Android won't allow the fullscreen screen, you get a heads-up notification with a **Dismiss** button *and* the alarm sound and vibration. With notifications blocked entirely, the sound and vibration still play.
-- **Dismiss any way you like** — tap, back gesture, any hardware key (volume, keyboard), the notification's Dismiss action, or swiping the notification away.
-- **Alarm sound** — choose any system alarm, notification or ringtone sound, or your own audio file. Tap a row to preview it. Plays on the **alarm** stream with transient audio focus.
-- **Vibration** *(Android-only)* — six patterns (Alert, Heartbeat, Rapid, S.O.S., Staccato, Symphony — the iOS set; "Alert" is the classic 500 ms on/off alarm rhythm), **Fixed** or **Gradual** strength (a crescendo from 15% to your chosen intensity over 5–120 s, like alarm apps' "gradually increase"), intensity 10–100%, tap-to-feel preview. Vibrates as an *alarm*, so it works in silent mode.
-- **Looping sound, alert delay, auto-stop** — identical timing to Windows: 0.5 s gap between loops, delay applies to both sound and flash, independent auto-stop for sound and flash.
-- **Visual flash** — smooth color strobe with WCAG-contrast text. Capped at 2.5 flashes/second (stricter than Windows) with a photosensitivity warning.
-- **Mute by keyword / Alert only by keyword** — same parser and matching rules as Windows.
-- **Monitoring schedule** *(Android-only)* — per-day windows ("weekdays 9–6", "every night 11 PM–7 AM"), including windows that cross midnight. Days follow your locale's week order and times your 12/24-hour setting; copy a window to other days in one tap.
-- **Backup & restore** *(Android-only)* — save settings to a JSON file anywhere the system file picker reaches (Downloads, Drive, USB), and restore with a confirmation and Undo. A Windows `settings.json` can be restored too. No storage permission; device-specific state (setup progress, diagnostics, the flash-warning choice, an alert sound this phone can't play) is never carried across.
-- **Quick Settings tile** — tap to toggle monitoring; subtitle shows Armed / Paused / Disabled.
-- **App shortcuts** — long-press the launcher icon for the four tray-menu toggles.
-- **Material 3** — dynamic color, light/dark following the system, edge-to-edge, TalkBack labels, font scaling to 200%.
-- **Zero network, zero account** — no Slack token, no API calls, no analytics, no crash reporting.
+- **Away-gated alerts**: alerts fire only after the phone has been locked for the away timeout (default 5 minutes). Being woken by a notification does *not* count as being back; only unlocking does.
+- **Fullscreen alert over the lock screen**: turns the screen on, keeps it on, hides the system bars. Mirrored on any connected presentation display (casting/HDMI).
+- **No pop-up over the alert**: while the alert screen is showing, its notification sits quietly in the shade (“Active alert” channel) instead of popping up over it. The heads-up pop-up is used only when the full-screen alert isn’t allowed.
+- **Always a notification, sound and vibration**: even if Android won't allow the fullscreen screen, you get a heads-up notification with a **Dismiss** button *and* the alarm sound and vibration. With notifications blocked entirely, the sound and vibration still play.
+- **Dismiss any way you like**: tap, back gesture, any hardware key (volume, keyboard), the notification's Dismiss action, or swiping the notification away.
+- **Alarm sound**: choose any system alarm, notification or ringtone sound, or your own audio file. Tap a row to preview it. Plays on the **alarm** stream with transient audio focus.
+- **Vibration** *(Android-only)*: six patterns (the iOS set: Alert, Heartbeat, Rapid, S.O.S., Staccato, Symphony; "Alert" is the classic 500 ms on/off alarm rhythm), **Fixed** or **Gradual** strength (a crescendo from 15% to your chosen intensity over 5–120 s, like alarm apps' "gradually increase"), intensity 10–100%, tap-to-feel preview. Vibrates as an *alarm*, so it works in silent mode.
+- **Looping sound, alert delay, auto-stop**: identical timing to Windows: 0.5 s gap between loops, delay applies to both sound and flash, independent auto-stop for sound and flash.
+- **Visual flash**: smooth color strobe with WCAG-contrast text. Capped at 2.5 flashes/second (stricter than Windows) with a photosensitivity warning.
+- **Mute by keyword / Alert only by keyword**: same parser and matching rules as Windows.
+- **Monitoring schedule** *(Android-only)*: per-day windows ("weekdays 9–6", "every night 11 PM–7 AM"), including windows that cross midnight. Days follow your locale's week order and times your 12/24-hour setting; copy a window to other days in one tap. Switch it on or off from Home, which shows when it next starts, with a countdown.
+- **Backup & restore** *(Android-only)*: save settings to a JSON file anywhere the system file picker reaches (Downloads, Drive, USB), and restore with a confirmation and Undo. A Windows `settings.json` can be restored too. No storage permission; device-specific state (setup progress, diagnostics, the flash-warning choice, an alert sound this phone can't play) is never carried across.
+- **Quick Settings tile**: tap to toggle monitoring; subtitle shows Armed / Paused / Disabled.
+- **App shortcuts**: long-press the launcher icon for the four tray-menu toggles.
+- **Material 3**: dynamic color, light/dark following the system, edge-to-edge, TalkBack labels, font scaling to 200%.
+- **Zero network, zero account**: no Slack token, no API calls, no analytics, no crash reporting.
 
 ---
 
@@ -109,9 +109,9 @@ SlackWake treats a phone that has been **locked continuously** for longer than a
 | (no equivalent) | **Vibration** channel: pattern, Fixed/Gradual, intensity, build-up time; own auto-stop checkbox; quick toggle | New on Android. Uses alarm usage so Android 13+ doesn't drop it as a background vibration and silent mode doesn't block it. |
 | Flash floor 100 ms per half-cycle | Floor **200 ms** (default 500 ms unchanged) + photosensitivity warning | 100 ms = 5 flashes/s, over the WCAG 2.3.1 limit of 3/s. |
 | Tray icon: green / amber / slashed | Quick Settings tile + status pill: Armed / Paused / Disabled, same colors & bell | Android has no tray. |
-| Tray right-click toggles | Quick toggles at the top of settings + 4 dynamic app shortcuts | — |
+| Tray right-click toggles | Quick toggles at the top of settings + 4 dynamic app shortcuts | |
 | Start with Windows / Start minimized | **Dropped** | Android rebinds the listener after boot once access is granted; `onListenerDisconnected` → `requestRebind`. |
-| Test overlay | Test alert (bypasses the away gate) | — |
+| Test overlay | Test alert (bypasses the away gate) | |
 | WinForms/Fluent color picker | Compose HSV picker with hex + RGB fields and the same 16 presets | Named colors (`red`) no longer accepted; stored values are always `#RRGGBB`. |
 | Settings JSON in `%AppData%` | Jetpack DataStore (`files/datastore/settings.json`), same JSON key names | Clamped on read **and** write; corrupt data → defaults. |
 | `debug.log` truncated at 256 KB; logs title/body | Two rotating 128 KB files; **no titles/bodies unless "Verbose diagnostics" is on**; Share/Clear in settings; excluded from backup | Privacy. |
@@ -123,11 +123,11 @@ SlackWake treats a phone that has been **locked continuously** for longer than a
 | Layer | Choice |
 | --- | --- |
 | Language | Kotlin 2.4.21, coroutines 1.11.0 |
-| UI | Jetpack Compose (BOM 2026.09.00 — Compose 1.12.1, Material 3 1.4.0), Material 3, dynamic color, edge-to-edge |
+| UI | Jetpack Compose (BOM 2026.09.00: Compose 1.12.1, Material 3 1.4.0), Material 3, dynamic color, edge-to-edge |
 | Architecture | Single activity for settings/onboarding, MVVM + unidirectional data flow (`ViewModel` + `StateFlow`) |
 | DI | Hilt 2.60.1 (KSP 2.3.14) |
 | Persistence | Jetpack DataStore 1.3.0 with a kotlinx.serialization JSON serializer |
-| Modules | `:core` — pure Kotlin/JVM (filters, contrast, clamps, away/gate, alert timing); `:app` — Android |
+| Modules | `:core` is pure Kotlin/JVM (filters, contrast, clamps, away/gate, alert timing); `:app` is Android |
 | Build | Gradle 9.9.2 (Kotlin DSL, version catalog), AGP 9.2.1, JDK 21 (pinned in `gradle/gradle-daemon-jvm.properties`), minSdk 26, compile/targetSdk 37 |
 | Quality | JUnit 4, Turbine, Robolectric 4.18.1, Compose UI tests, Android Lint (warnings as errors), ktlint 1.8.0 |
 
@@ -155,11 +155,11 @@ Or open this folder in Android Studio and press **Run**.
 
 The first launch walks you through this. You can revisit it any time in **Settings → Setup**.
 
-1. **Notification access** — lets SlackWake see Slack's notifications. *Settings → Notifications → Device & app notifications → Notification read, reply & control → SlackWake*.
-2. **Show notifications** (Android 13+) — needed for the alert and its Dismiss button.
-3. **Fullscreen alerts** (Android 14+) — *Settings → Apps → Special app access → Full screen notifications → SlackWake*. Without it you still get a heads-up notification **and** the sound.
-4. **Battery** (optional) — if alerts go missing on aggressive OEM builds, set SlackWake's battery usage to *Unrestricted*.
-5. **Slack** — in the Slack app: *You → Notifications*. Keep mobile notifications on and avoid DND for pings you need. Slack's own notification sound can be silent: SlackWake plays its own. Then tap **I've turned this on** so the setup checklist marks it done.
+1. **Notification access**: lets SlackWake see Slack's notifications. *Settings → Notifications → Device & app notifications → Notification read, reply & control → SlackWake*.
+2. **Show notifications** (Android 13+): needed for the alert and its Dismiss button.
+3. **Fullscreen alerts** (Android 14+): *Settings → Apps → Special app access → Full screen notifications → SlackWake*. Without it you still get a heads-up notification **and** the sound.
+4. **Battery** (optional): if alerts go missing on aggressive OEM builds, set SlackWake's battery usage to *Unrestricted*.
+5. **Slack**: in the Slack app: *You → Notifications*. Keep mobile notifications on and avoid DND for pings you need. Slack's own notification sound can be silent: SlackWake plays its own. Then tap **I've turned this on** so the setup checklist marks it done.
 
 > **DND wins.** SlackWake only sees what Slack posts. If Slack is in Do-Not-Disturb, or a channel is muted, there is nothing to react to.
 
@@ -197,7 +197,7 @@ Stored at `files/datastore/settings.json` in app-private storage, using the **sa
 | `KeywordAllowText` | string | `""` | Same rules as `KeywordFilterText`. Muting wins on overlap. |
 | `VerboseDiagnostics` | bool | `false` | *Android only.* Also log notification titles/text. Warning shown when enabled. |
 | `OnboardingCompleted` | bool | `false` | *Android only.* |
-| `ScheduleEnabled` | bool | `false` | *Android only.* Only alert inside the per-day windows below. Checked when a ping arrives (no alarms or timers), so it is exact and unaffected by Doze. Status reads "Paused: outside your monitoring schedule" outside them. |
+| `ScheduleEnabled` | bool | `false` | *Android only.* Only alert inside the per-day windows below. Checked when a ping arrives (no alarms or timers), so it is exact and unaffected by Doze. Status reads "Paused: outside your monitoring schedule" outside them. Also a quick toggle on Home. |
 | `ScheduleTimeZone` | string | `""` | *Android only.* IANA zone ID the schedule's times are in (e.g. `America/New_York`); empty = follow the phone's zone. Stored as an ID so the zone's DST rules apply; an invalid ID falls back to the phone's zone. The Schedule section shows the zone and, when it isn't the phone's, its current time. |
 | `ScheduleDays` | list | Mon–Fri 09:00–18:00, Sat/Sun off | *Android only.* Seven `{Enabled, StartMinute, EndMinute}` entries, Monday first; minutes after local midnight. A window belongs to the day it starts: if the end is at or before the start it runs into the next day (Mon 23:00–07:00 = Mon 11 PM → Tue 7 AM). Start = end means 24 hours. Overlapping windows merge. |
 | `PhotosensitivityWarningDismissed` | bool | `false` | *Android only.* "Don’t show this again" was ticked on the flash warning (only saved when you confirm). |
@@ -209,13 +209,14 @@ Stored at `files/datastore/settings.json` in app-private storage, using the **sa
 
 ## Usage
 
-- **Status at a glance** — the status card, the Quick Settings tile and the bell icon agree:
-  - **Armed** (green bell) — locked long enough; the next Slack ping fires an alert.
-  - **Paused** (amber outline) — monitoring is on, but you're using the phone. While you're looking at the settings screen it will always say Paused.
-  - **Disabled** (slashed) — monitoring is off.
-- **Quick toggles** — top of the settings screen, or long-press the launcher icon: Enable monitoring, Sound alert, Visual alert, Stop alert automatically.
-- **Test alert** — "Test alert with current settings" shows the real alert immediately, bypassing the away check.
-- **Dismiss** — tap, back, any key, or the notification's Dismiss action. The alert re-arms after you unlock and then leave the phone locked for the timeout again.
+- **Status at a glance**: the status card, the Quick Settings tile and the bell icon agree:
+  - **Armed** (green bell): locked long enough; the next Slack ping fires an alert.
+  - **Paused** (amber outline): monitoring is on, but you're using the phone or it's outside your schedule. While you're looking at the settings screen it will always say Paused.
+  - **Disabled** (slashed): monitoring is off.
+- **Next scheduled start**: with a schedule on, Home shows when monitoring next turns on, e.g. "Next scheduled start in 1 hr, 5 min · Mon 8:00 PM (9:00 AM New York)". The time is in the phone's zone; the schedule's own time and zone follow in parentheses only when its zone differs.
+- **Quick toggles**: Home has Enable monitoring, Monitor on a schedule, Sound alert, Vibration, Visual alert, Stop alert automatically. Long-press the launcher icon for Enable monitoring, Sound alert, Visual alert and Stop alert automatically.
+- **Test alert**: "Test alert with current settings" shows the real alert immediately, bypassing the away check.
+- **Dismiss**: tap, back, any key, or the notification's Dismiss action. The alert re-arms after you unlock and then leave the phone locked for the timeout again.
 
 ---
 
@@ -326,6 +327,6 @@ SlackWake for Android is released under the **GNU General Public License v3.0 on
 ```text
 SPDX-License-Identifier: GPL-3.0-only
 
-SlackWake — fullscreen Slack alerts while you're away from your desk.
+SlackWake: fullscreen Slack alerts while you're away from your desk.
 Copyright (C) 2026 Md. Rifat Hasan Jihan
 ```

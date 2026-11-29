@@ -4,6 +4,7 @@
 package io.github.rhjihan.slackwake.ui.components
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -12,10 +13,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -26,6 +30,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.rhjihan.slackwake.core.status.MonitorState
 import io.github.rhjihan.slackwake.core.status.MonitorStatus
@@ -98,6 +104,16 @@ class ComponentsTest {
             .assertExists()
         compose.onNodeWithContentDescription("Status: Armed.", substring = true).assertExists()
         compose.onNodeWithContentDescription("heads-up notification", substring = true).assertExists()
+    }
+
+    @Test fun `status pill keeps one size across states`() {
+        var status by mutableStateOf(MonitorStatus(MonitorState.DISABLED, StatusDetail.DISABLED, null))
+        compose.setContent { MaterialTheme { Column(Modifier.width(360.dp)) { StatusPill(status, Modifier.testTag("pill")) } } }
+        val height = compose.onNodeWithTag("pill").getUnclippedBoundsInRoot().height
+        StatusDetail.entries.forEach { detail ->
+            status = MonitorStatus(MonitorState.PAUSED, detail, null)
+            compose.onNodeWithTag("pill").assertHeightIsEqualTo(height)
+        }
     }
 
     @Test fun `supporting text and slider follow typing before it is saved`() {

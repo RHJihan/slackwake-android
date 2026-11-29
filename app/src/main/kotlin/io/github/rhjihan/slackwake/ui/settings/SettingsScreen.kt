@@ -153,6 +153,9 @@ fun SettingsScreen(
     var tab by rememberSaveable { mutableStateOf(SettingsTab.HOME) }
     // Back from another destination returns to Home before leaving the app.
     BackHandler(enabled = tab != SettingsTab.HOME) { tab = SettingsTab.HOME }
+    // A sound preview belongs to the page it was started on: leaving the page (nav bar or
+    // back) silences it, like leaving the app does (ON_STOP in SettingsRoute).
+    LaunchedEffect(tab) { viewModel.stopPreview() }
     // Each destination keeps its own scroll position.
     val listStates = SettingsTab.entries.associateWith { rememberLazyListState() }
 
@@ -330,7 +333,13 @@ private fun LazyListScope.homePage(
     context: Context,
 ) {
     val s = state.settings
-    item(key = "status") { StatusPill(state.status) }
+    item(key = "status") {
+        Column {
+            StatusPill(state.status)
+            // Inset to line up with the card's content; its space is kept while blank.
+            NextScheduledStartLine(s, state.status.nextScheduledStart, Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp))
+        }
+    }
 
     // Only the steps that are still open, each disappearing once done; nothing when all set.
     if (setupIncomplete(state.prereqs, s.slackNotificationsConfirmed)) {
@@ -352,6 +361,8 @@ private fun LazyListScope.homePage(
             emphasized = true,
             modifier = Modifier.testTag("toggle_enabled"),
         )
+        // When monitoring applies; the per-day hours stay on the Settings page.
+        SwitchRow(stringResource(R.string.schedule_title), s.scheduleEnabled, viewModel::setScheduleEnabled, Modifier.testTag("toggle_schedule"))
         HorizontalDivider()
         SwitchRow(stringResource(R.string.toggle_sound), s.soundEnabled, viewModel::setSoundEnabled, Modifier.testTag("toggle_sound"))
         SwitchRow(

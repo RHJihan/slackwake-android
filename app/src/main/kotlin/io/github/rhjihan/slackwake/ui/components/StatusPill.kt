@@ -4,6 +4,7 @@
 package io.github.rhjihan.slackwake.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -71,7 +73,12 @@ fun Problem.text(): Int =
         Problem.FULL_SCREEN_DENIED -> R.string.problem_full_screen_denied
     }
 
-/** The Windows status pill: colored bell + state word + explanatory sentence (+ problem). */
+/**
+ * The Windows status pill: colored bell + state word + explanatory sentence (+ problem).
+ * The sentence line is always as tall as the longest sentence (in the current language
+ * and font size), so the pill keeps one size as the state changes. A problem line still
+ * adds height: it is a rare warning, meant to stand out.
+ */
 @Composable
 fun StatusPill(
     status: MonitorStatus,
@@ -98,7 +105,13 @@ fun StatusPill(
             )
             Column {
                 Text(state, style = MaterialTheme.typography.titleMedium)
-                Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Box {
+                    // Invisible: only reserves the longest sentence's height (semantics are cleared above).
+                    StatusDetail.entries.forEach {
+                        Text(stringResource(it.text()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.alpha(0f))
+                    }
+                    Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 if (problem != null) {
                     Text(problem, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                 }

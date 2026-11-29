@@ -133,4 +133,17 @@ object WeeklySchedule {
         // that touch, e.g. 18:00 end and 18:00 start, are one continuous block).
         return candidates.firstOrNull { isActive(days, it) != current }
     }
+
+    /**
+     * The next moment monitoring turns on: the next window opening if off now, or the one
+     * after the current block ends if on now. Null if that never happens (no day enabled,
+     * or always on).
+     */
+    fun nextStart(
+        days: List<DayWindow>,
+        now: LocalDateTime,
+    ): LocalDateTime? {
+        val change = nextChange(days, now) ?: return null
+        return if (isActive(days, now)) nextChange(days, change) else change
+    }
 }

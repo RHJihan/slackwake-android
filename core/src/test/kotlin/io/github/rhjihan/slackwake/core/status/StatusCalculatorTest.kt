@@ -8,6 +8,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 
 class StatusCalculatorTest {
     @Test fun `disabled hides problems`() {
@@ -50,5 +52,14 @@ class StatusCalculatorTest {
         assertEquals(MonitorStatus(MonitorState.PAUSED, StatusDetail.PAUSED_OFF_SCHEDULE, null), s)
         val off = StatusCalculator.compute(enabled = false, armed = false, allowListActive = false, problems = emptyList(), inSchedule = false)
         assertEquals("disabled wins over schedule", MonitorState.DISABLED, off.state)
+    }
+
+    @Test fun `next scheduled start is kept unless monitoring is disabled`() {
+        val start = ZonedDateTime.of(2026, 11, 30, 9, 0, 0, 0, ZoneOffset.UTC)
+        val paused = StatusCalculator.compute(true, false, false, emptyList(), inSchedule = false, nextScheduledStart = start)
+        assertEquals(start, paused.nextScheduledStart)
+        val armed = StatusCalculator.compute(true, true, false, emptyList(), nextScheduledStart = start)
+        assertEquals(start, armed.nextScheduledStart)
+        assertNull(StatusCalculator.compute(false, true, false, emptyList(), nextScheduledStart = start).nextScheduledStart)
     }
 }

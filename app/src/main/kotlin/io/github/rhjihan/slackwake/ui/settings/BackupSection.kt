@@ -27,10 +27,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rhjihan.slackwake.R
 import io.github.rhjihan.slackwake.core.backup.SettingsBackup
@@ -38,6 +40,7 @@ import io.github.rhjihan.slackwake.data.backup.RestorePreview
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
+import java.util.Locale
 
 /** Openable types: some file providers label JSON as text or as generic binary. */
 private val RESTORE_MIME_TYPES = arrayOf(SettingsBackup.MIME_TYPE, "text/*", "application/octet-stream")
@@ -147,7 +150,9 @@ fun BackupSection(
             dateText =
                 preview.meta.exportedAt?.let {
                     val d = Date.from(it.atZone(ZoneId.systemDefault()).toInstant())
-                    "${DateFormat.getMediumDateFormat(context).format(d)} ${DateFormat.getTimeFormat(context).format(d)}"
+                    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.ROOT
+                    val time = DateFormat.getTimeFormat(context).format(d).withUpperCaseDayPeriod(locale)
+                    "${DateFormat.getMediumDateFormat(context).format(d)} $time"
                 },
             onConfirm = viewModel::confirmRestore,
             onDismiss = viewModel::cancelRestore,

@@ -135,6 +135,17 @@ data class AppSettings(
     /** True when the schedule (if any) allows alerts at the instant [now]. */
     fun inSchedule(now: ZonedDateTime): Boolean = !scheduleEnabled || WeeklySchedule.isActive(scheduleDays, scheduleLocalTime(now))
 
+    /**
+     * When the schedule next turns on, in [now]'s zone (the phone's); null when there is no
+     * schedule or it never turns on (see [WeeklySchedule.nextStart]).
+     */
+    fun nextScheduleStart(now: ZonedDateTime): ZonedDateTime? =
+        if (!scheduleEnabled) {
+            null
+        } else {
+            WeeklySchedule.nextStart(scheduleDays, scheduleLocalTime(now))?.atZone(scheduleZone(now.zone))?.withZoneSameInstant(now.zone)
+        }
+
     /** True when the allow-list is on AND has text — only then does it restrict anything. */
     val allowListActive: Boolean
         get() = keywordAllowEnabled && keywordAllowText.isNotBlank()

@@ -3,6 +3,8 @@
 
 package io.github.rhjihan.slackwake.core.status
 
+import java.time.ZonedDateTime
+
 /**
  * Tile subtitle / status-pill state. Windows called these Active / Idle / Disabled
  * (from SlackWake's own perspective); Android uses Armed / Paused / Disabled.
@@ -49,6 +51,8 @@ data class MonitorStatus(
     val detail: StatusDetail,
     /** Most severe outstanding problem, surfaced instead of / next to the detail. */
     val problem: Problem?,
+    /** When "Monitor on a schedule" next turns on, in the phone's zone; null if not applicable. */
+    val nextScheduledStart: ZonedDateTime? = null,
 )
 
 /** Port of MainViewModel.ComputeStatusText. */
@@ -59,14 +63,16 @@ object StatusCalculator {
         allowListActive: Boolean,
         problems: Collection<Problem>,
         inSchedule: Boolean = true,
+        nextScheduledStart: ZonedDateTime? = null,
     ): MonitorStatus {
+        // Disabled never starts on its own, so no upcoming start is shown.
         if (!enabled) return MonitorStatus(MonitorState.DISABLED, StatusDetail.DISABLED, null)
         val problem = Problem.entries.firstOrNull { it in problems }
         return when {
-            !inSchedule -> MonitorStatus(MonitorState.PAUSED, StatusDetail.PAUSED_OFF_SCHEDULE, problem)
-            !armed -> MonitorStatus(MonitorState.PAUSED, StatusDetail.PAUSED_PRESENT, problem)
-            allowListActive -> MonitorStatus(MonitorState.ARMED, StatusDetail.ARMED_KEYWORDS_ONLY, problem)
-            else -> MonitorStatus(MonitorState.ARMED, StatusDetail.ARMED_ALL, problem)
+            !inSchedule -> MonitorStatus(MonitorState.PAUSED, StatusDetail.PAUSED_OFF_SCHEDULE, problem, nextScheduledStart)
+            !armed -> MonitorStatus(MonitorState.PAUSED, StatusDetail.PAUSED_PRESENT, problem, nextScheduledStart)
+            allowListActive -> MonitorStatus(MonitorState.ARMED, StatusDetail.ARMED_KEYWORDS_ONLY, problem, nextScheduledStart)
+            else -> MonitorStatus(MonitorState.ARMED, StatusDetail.ARMED_ALL, problem, nextScheduledStart)
         }
     }
 }

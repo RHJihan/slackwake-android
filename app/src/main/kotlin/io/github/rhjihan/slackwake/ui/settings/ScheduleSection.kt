@@ -31,11 +31,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,13 +51,9 @@ import io.github.rhjihan.slackwake.core.schedule.DayWindow
 import io.github.rhjihan.slackwake.core.schedule.WeeklySchedule
 import io.github.rhjihan.slackwake.core.settings.AppSettings
 import io.github.rhjihan.slackwake.ui.components.SwitchRow
-import kotlinx.coroutines.delay
 import java.time.DayOfWeek
-import java.time.LocalTime
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.time.temporal.ChronoUnit
 import java.time.temporal.WeekFields
 import java.util.Locale
 
@@ -67,16 +61,6 @@ import java.util.Locale
 private fun localeWeek(locale: Locale): List<DayOfWeek> {
     val first = WeekFields.of(locale).firstDayOfWeek
     return List(7) { first.plus(it.toLong()) }
-}
-
-/** "9:00 AM" or "09:00", following the phone's 12/24-hour setting. */
-internal fun formatMinute(
-    context: Context,
-    minuteOfDay: Int,
-    locale: Locale,
-): String {
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else DateFormat.getBestDateTimePattern(locale, "hmm a")
-    return LocalTime.of(minuteOfDay / 60, minuteOfDay % 60).format(DateTimeFormatter.ofPattern(pattern, locale))
 }
 
 /**
@@ -185,24 +169,6 @@ private fun rangeText(
     }
 }
 
-/** Wall-clock time that updates at every minute boundary while on screen. */
-@Composable
-private fun rememberMinuteClock(): ZonedDateTime {
-    var now by remember { mutableStateOf(ZonedDateTime.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = ZonedDateTime.now()
-            delay(
-                java.time.Duration
-                    .between(now, now.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1))
-                    .toMillis()
-                    .coerceAtLeast(1),
-            )
-        }
-    }
-    return now
-}
-
 /**
  * "On now · until 6:00 PM" / "Off now · starts Mon 9:00 AM", computed in the schedule's
  * zone. With a zone other than the phone's, the phone-time equivalent is added.
@@ -220,15 +186,12 @@ private fun ScheduleSummary(
     val next = WeeklySchedule.nextChange(s.scheduleDays, local)
     val whenText =
         next?.let {
-            val time = formatMinute(context, it.hour * 60 + it.minute, locale)
-            val inZone = if (it.toLocalDate() == local.toLocalDate()) time else "${it.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)} $time"
+            val inZone = formatDayTime(context, it, local.toLocalDate(), locale)
             if (zone == now.zone) {
                 inZone
             } else {
                 val here = it.atZone(zone).withZoneSameInstant(now.zone)
-                val hereTime = formatMinute(context, here.hour * 60 + here.minute, locale)
-                val hereText = if (here.toLocalDate() == now.toLocalDate()) hereTime else "${here.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)} $hereTime"
-                stringResource(R.string.schedule_with_phone_time, inZone, hereText)
+                stringResource(R.string.schedule_with_phone_time, inZone, formatDayTime(context, here.toLocalDateTime(), now.toLocalDate(), locale))
             }
         }
     val text =
