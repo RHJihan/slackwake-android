@@ -118,7 +118,10 @@ fun SettingsRoute(viewModel: SettingsViewModel) {
     LaunchedEffect(defaultLabel) { viewModel.setDefaultSoundLabel(defaultLabel) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.stopPreview() }
-    SettingsScreen(state = state, soundOptions = soundOptions, viewModel = viewModel)
+    // Until the saved settings arrive, state holds the defaults: drawing them would flash
+    // every changed switch from its default to its saved position (as MainActivity avoids
+    // for onboarding). The wait is a frame or two; the window background shows meanwhile.
+    if (state.loaded) SettingsScreen(state = state, soundOptions = soundOptions, viewModel = viewModel)
 }
 
 /**
