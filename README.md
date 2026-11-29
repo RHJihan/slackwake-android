@@ -69,6 +69,7 @@ SlackWake treats a phone that has been **locked continuously** for longer than a
 
 ## Screenshots
 <p align="center">
+  <img src="doc/overlay.png" width="200" alt="Overlay">
   <img src="doc/home.png" width="200" alt="Home">
   <img src="doc/alerts.png" width="200" alt="Alerts">
   <img src="doc/timing.png" width="200" alt="Timing">
