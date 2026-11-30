@@ -106,6 +106,7 @@
     <string name="schedule_copy_all">All days</string>
     <string name="schedule_save">Save</string>
     <string name="schedule_with_phone_time">%1$s (%2$s your time)</string>
+    <string name="schedule_day_phone_time">%1$s your time</string>
     <string name="schedule_next_start_in">Next scheduled start in %1$s · %2$s</string>
     <string name="schedule_next_start_in_zone">Next scheduled start in %1$s · %2$s (%3$s %4$s)</string>
     <string name="schedule_inside_until">Inside schedule hours until %1$s</string>

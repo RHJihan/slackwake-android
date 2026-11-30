@@ -9,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -170,6 +171,23 @@ class WeeklyScheduleTest {
         val now = at(3, 12).atZone(ZoneOffset.UTC)
         assertEquals(ScheduleStatus.Inside(null), AppSettings(scheduleEnabled = true, scheduleDays = List(7) { win(0, 0) }).scheduleStatus(now))
         assertEquals(ScheduleStatus.Outside(null), AppSettings(scheduleEnabled = true, scheduleDays = List(7) { off }).scheduleStatus(now))
+    }
+
+    @Test fun `own zone means another clock, not another name for the phone's`() {
+        assertFalse(AppSettings(scheduleTimeZone = "").scheduleHasOwnZone(dhaka))
+        assertTrue(AppSettings(scheduleTimeZone = "America/New_York").scheduleHasOwnZone(dhaka))
+        assertFalse(AppSettings(scheduleTimeZone = "Asia/Kolkata").scheduleHasOwnZone(ZoneId.of("Asia/Calcutta")))
+    }
+
+    @Test fun `a day's upcoming window lands on the phone's own weekdays`() {
+        // New York weekdays 09:00-18:00, phone in Dhaka. Sun 2026-11-22 12:00 Dhaka.
+        val s = AppSettings(scheduleEnabled = true, scheduleTimeZone = "America/New_York")
+        val now = LocalDateTime.of(2026, 11, 22, 12, 0).atZone(dhaka)
+        // Monday 09:00-18:00 EST = Monday 20:00 to Tuesday 05:00 in Dhaka.
+        val (start, end) = s.upcomingWindow(DayOfWeek.MONDAY, now)!!
+        assertEquals(LocalDateTime.of(2026, 11, 23, 20, 0).atZone(dhaka), start)
+        assertEquals(LocalDateTime.of(2026, 11, 24, 5, 0).atZone(dhaka), end)
+        assertNull("weekend is off", s.upcomingWindow(DayOfWeek.SATURDAY, now))
     }
 
     @Test fun `blank or invalid zone follows the phone`() {

@@ -13,9 +13,11 @@ import io.github.rhjihan.slackwake.core.vibration.VibrationMode
 import io.github.rhjihan.slackwake.core.vibration.VibrationPattern
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.temporal.TemporalAdjusters
 
 /**
  * Persisted settings. Port of the Windows `AppSettings` POCO: every key, default and
@@ -133,6 +135,19 @@ data class AppSettings(
     /** [now] converted to the schedule's own wall-clock time. */
     fun scheduleLocalTime(now: ZonedDateTime): LocalDateTime = now.withZoneSameInstant(scheduleZone(now.zone)).toLocalDateTime()
 
+    /**
+     * True when the schedule keeps its own clock: its zone's rules differ from [phone]'s.
+     * An alias of the phone's zone (same rules, e.g. Asia/Calcutta and Asia/Kolkata) is
+     * the phone's clock.
+     */
+    fun scheduleHasOwnZone(phone: ZoneId): Boolean = scheduleZone(phone).rules != phone.rules
+
+    /** [scheduleTime], a wall-clock time in the schedule's zone, as the same instant in [phone]. */
+    fun toPhoneTime(
+        scheduleTime: LocalDateTime,
+        phone: ZoneId,
+    ): ZonedDateTime = scheduleTime.atZone(scheduleZone(phone)).withZoneSameInstant(phone)
+
     /** True when the schedule (if any) allows alerts at the instant [now]. */
     fun inSchedule(now: ZonedDateTime): Boolean = !scheduleEnabled || WeeklySchedule.isActive(scheduleDays, scheduleLocalTime(now))
 
@@ -143,8 +158,21 @@ data class AppSettings(
     fun scheduleStatus(now: ZonedDateTime): ScheduleStatus? {
         if (!scheduleEnabled) return null
         val local = scheduleLocalTime(now)
-        val change = WeeklySchedule.nextChange(scheduleDays, local)?.atZone(scheduleZone(now.zone))?.withZoneSameInstant(now.zone)
+        val change = WeeklySchedule.nextChange(scheduleDays, local)?.let { toPhoneTime(it, now.zone) }
         return if (WeeklySchedule.isActive(scheduleDays, local)) ScheduleStatus.Inside(until = change) else ScheduleStatus.Outside(nextStart = change)
+    }
+
+    /**
+     * [day]'s window at its next occurrence in the schedule's zone (today's included), start
+     * and end in [now]'s zone (the phone's), so its DST offset is the one that will apply.
+     * Null when the day is off.
+     */
+    fun upcomingWindow(
+        day: DayOfWeek,
+        now: ZonedDateTime,
+    ): Pair<ZonedDateTime, ZonedDateTime>? {
+        val date = scheduleLocalTime(now).toLocalDate().with(TemporalAdjusters.nextOrSame(day))
+        return WeeklySchedule.span(scheduleDays, date)?.let { (start, end) -> toPhoneTime(start, now.zone) to toPhoneTime(end, now.zone) }
     }
 
     /** True when the allow-list is on AND has text — only then does it restrict anything. */

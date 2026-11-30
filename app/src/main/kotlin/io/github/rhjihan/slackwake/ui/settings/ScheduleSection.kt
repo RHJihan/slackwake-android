@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import io.github.rhjihan.slackwake.R
 import io.github.rhjihan.slackwake.core.schedule.DayWindow
+import io.github.rhjihan.slackwake.core.schedule.ScheduleStatus
 import io.github.rhjihan.slackwake.core.schedule.WeeklySchedule
 import io.github.rhjihan.slackwake.core.settings.AppSettings
 import io.github.rhjihan.slackwake.ui.components.SwitchRow
@@ -89,6 +90,7 @@ fun ScheduleSection(
     if (!s.scheduleEnabled) return
 
     val now = rememberMinuteClock()
+    val ownZone = s.scheduleHasOwnZone(now.zone)
     ScheduleSummary(s, now, context, locale)
     TimeZoneRow(s, now, context, locale, onChange = { pickingZone = true })
 
@@ -116,6 +118,16 @@ fun ScheduleSection(
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (w.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (ownZone) {
+                    s.upcomingWindow(day, now)?.let { (start, end) ->
+                        Text(
+                            phoneRangeText(context, s, start, end, now, locale),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("schedule_day_${day.name}_phone"),
+                        )
+                    }
+                }
             }
             val switchLabel = stringResource(R.string.schedule_day_switch, dayName)
             Switch(
@@ -144,7 +156,7 @@ fun ScheduleSection(
         ScheduleEditor(
             index = i,
             window = s.scheduleDays[i],
-            zoneLabel = if (s.scheduleTimeZone.isBlank()) null else describeZone(s.scheduleTimeZone, locale, now.toInstant()).city,
+            zoneLabel = if (ownZone) describeZone(s.scheduleZone(now.zone).id, locale, now.toInstant()).city else null,
             locale = locale,
             onDismiss = { editing = null },
             onSave = { start, end, alsoApplyTo ->
@@ -161,7 +173,7 @@ private fun rangeText(
     w: DayWindow,
     locale: Locale,
 ): String {
-    val text = "${formatMinute(context, w.startMinute, locale)} – ${formatMinute(context, w.endMinute, locale)}"
+    val text = formatRange(formatMinute(context, w.startMinute, locale), formatMinute(context, w.endMinute, locale))
     return when {
         w.startMinute == w.endMinute -> stringResource(R.string.schedule_all_day_from, formatMinute(context, w.startMinute, locale))
         w.crossesMidnight -> stringResource(R.string.schedule_next_day, text)
@@ -170,8 +182,31 @@ private fun rangeText(
 }
 
 /**
- * "On now · until 6:00 PM" / "Off now · starts Mon 9:00 AM", computed in the schedule's
- * zone. With a zone other than the phone's, the phone-time equivalent is added.
+ * "8:00 PM – Tue 5:00 AM your time": a day's window ([start]..[end], phone zone, from
+ * [AppSettings.upcomingWindow]) on the phone's clock. The row's day is the reference, not
+ * today: the start names its weekday when it falls on another day than the row's, the end
+ * when it falls on another day than the start's.
+ */
+@Composable
+private fun phoneRangeText(
+    context: Context,
+    s: AppSettings,
+    start: ZonedDateTime,
+    end: ZonedDateTime,
+    now: ZonedDateTime,
+    locale: Locale,
+): String {
+    val rowDate = start.withZoneSameInstant(s.scheduleZone(now.zone)).toLocalDate()
+    val from = formatDayTime(context, start.toLocalDateTime(), withDay = start.toLocalDate() != rowDate, locale)
+    val to = formatDayTime(context, end.toLocalDateTime(), withDay = end.toLocalDate() != start.toLocalDate(), locale)
+    return stringResource(R.string.schedule_day_phone_time, formatRange(from, to))
+}
+
+/**
+ * "On now · until 6:00 PM" / "Off now · starts Mon 9:00 AM", from the same
+ * [AppSettings.scheduleStatus] as Home, in the schedule's zone (the one this page edits).
+ * With a zone other than the phone's, the phone-time equivalent follows ([formatDualTime]).
+ * The clock is colored like Home's ([ScheduleStatus.color]).
  */
 @Composable
 private fun ScheduleSummary(
@@ -180,29 +215,29 @@ private fun ScheduleSummary(
     context: Context,
     locale: Locale,
 ) {
+    val status = s.scheduleStatus(now) ?: return
     val zone = s.scheduleZone(now.zone)
-    val local = s.scheduleLocalTime(now)
-    val active = WeeklySchedule.isActive(s.scheduleDays, local)
-    val next = WeeklySchedule.nextChange(s.scheduleDays, local)
-    val whenText =
-        next?.let {
-            val inZone = formatDayTime(context, it, local.toLocalDate(), locale)
-            if (zone == now.zone) {
-                inZone
-            } else {
-                val here = it.atZone(zone).withZoneSameInstant(now.zone)
-                stringResource(R.string.schedule_with_phone_time, inZone, formatDayTime(context, here.toLocalDateTime(), now.toLocalDate(), locale))
+
+    @Composable
+    fun whenText(time: ZonedDateTime): String {
+        val t = formatDualTime(context, time.withZoneSameInstant(zone), now.zone, now, locale)
+        return if (s.scheduleHasOwnZone(now.zone)) stringResource(R.string.schedule_with_phone_time, t.primary, t.secondary) else t.primary
+    }
+
+    val text =
+        when (status) {
+            is ScheduleStatus.Inside -> {
+                status.until?.let { stringResource(R.string.schedule_on_until, whenText(it)) }
+                    ?: stringResource(R.string.schedule_on_always)
+            }
+
+            is ScheduleStatus.Outside -> {
+                status.nextStart?.let { stringResource(R.string.schedule_off_until, whenText(it)) }
+                    ?: stringResource(R.string.schedule_no_days)
             }
         }
-    val text =
-        when {
-            active && whenText != null -> stringResource(R.string.schedule_on_until, whenText)
-            active -> stringResource(R.string.schedule_on_always)
-            whenText != null -> stringResource(R.string.schedule_off_until, whenText)
-            else -> stringResource(R.string.schedule_no_days)
-        }
     Row(Modifier.padding(vertical = 4.dp).testTag("schedule_summary"), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Icon(Icons.Filled.Schedule, contentDescription = null, tint = status.color())
         Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
     }
 }
@@ -221,6 +256,7 @@ private fun TimeZoneRow(
 ) {
     val usingPhone = s.scheduleTimeZone.isBlank()
     val zone = s.scheduleZone(now.zone)
+    val ownZone = s.scheduleHasOwnZone(now.zone)
     val d = describeZone(zone.id, locale, now.toInstant())
     val label = "${d.city} · ${d.region} (${d.offsetText})"
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("schedule_zone"), verticalAlignment = Alignment.CenterVertically) {
@@ -230,10 +266,9 @@ private fun TimeZoneRow(
                 if (usingPhone) stringResource(R.string.tz_row_phone, label) else label,
                 style = MaterialTheme.typography.bodyMedium,
             )
-            if (!usingPhone) {
-                val there = now.withZoneSameInstant(zone)
+            if (ownZone) {
                 Text(
-                    stringResource(R.string.tz_row_now_there, formatMinute(context, there.hour * 60 + there.minute, locale)),
+                    stringResource(R.string.tz_row_now_there, formatDualTime(context, now, zone, now, locale).secondary),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.testTag("schedule_zone_now"),

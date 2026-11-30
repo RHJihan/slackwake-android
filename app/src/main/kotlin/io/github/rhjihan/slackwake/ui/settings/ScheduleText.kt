@@ -44,6 +44,7 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -77,16 +78,51 @@ internal fun String.withUpperCaseDayPeriod(locale: Locale): String {
     return markers.filter { it.isNotEmpty() }.distinct().fold(this) { text, m -> text.replace(m, m.uppercase(locale)) }
 }
 
-/** "9:00 AM" when [time] falls on [today], else "Mon 9:00 AM". */
+/** "9:00 AM", or "Mon 9:00 AM" [withDay]. Callers decide when the weekday is needed. */
 internal fun formatDayTime(
     context: Context,
     time: LocalDateTime,
-    today: LocalDate,
+    withDay: Boolean,
     locale: Locale,
 ): String {
     val clock = formatMinute(context, time.hour * 60 + time.minute, locale)
-    return if (time.toLocalDate() == today) clock else "${time.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)} $clock"
+    return if (withDay) "${time.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)} $clock" else clock
 }
+
+/**
+ * One moment on two clocks. Everywhere a schedule time is shown beside its equivalent in
+ * another zone, weekdays follow one rule: when the two clocks are on different dates, both
+ * name their weekday ("Sun 11:00 PM (Mon 10:00 AM your time)"); otherwise each names it
+ * only when it isn't today on its own clock.
+ */
+internal data class DualTime(
+    val primary: String,
+    val secondary: String,
+)
+
+/** [time] on its own clock ([DualTime.primary]) and the same moment in [otherZone]. */
+internal fun formatDualTime(
+    context: Context,
+    time: ZonedDateTime,
+    otherZone: ZoneId,
+    now: ZonedDateTime,
+    locale: Locale,
+): DualTime {
+    val other = time.withZoneSameInstant(otherZone)
+    val datesDiffer = other.toLocalDate() != time.toLocalDate()
+
+    fun onItsClock(t: ZonedDateTime): String {
+        val today = now.withZoneSameInstant(t.zone).toLocalDate()
+        return formatDayTime(context, t.toLocalDateTime(), withDay = datesDiffer || t.toLocalDate() != today, locale)
+    }
+    return DualTime(primary = onItsClock(time), secondary = onItsClock(other))
+}
+
+/** "9:00 AM – 6:00 PM": the app's one way of writing a time range. */
+internal fun formatRange(
+    from: String,
+    to: String,
+): String = "$from – $to"
 
 /**
  * "1 hr, 5 min" / "2 days, 3 hr" / "45 min": time until [start], rounded up to the minute
@@ -129,8 +165,8 @@ internal fun rememberMinuteClock(): ZonedDateTime {
  * - inside: "Inside schedule hours until Tue 8:00 AM (Mon 9:00 PM New York)"
  *
  * Times are in the phone's zone; when the schedule keeps another zone, the same moment
- * there follows in parentheses, its day added only when it differs. The countdown follows
- * a live minute clock. Drawn like the schedule summary in Settings (icon + text), the clock
+ * there follows in parentheses ([formatDualTime]). The countdown follows a live minute
+ * clock. Drawn like the schedule summary in Settings (icon + text), the clock
  * colored by [ScheduleStatus.color].
  *
  * With nothing to say (no schedule, monitoring disabled, or no change ahead) the line is
@@ -148,44 +184,41 @@ internal fun ScheduleStatusLine(
     val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.ROOT
     val now = rememberMinuteClock()
     val zone = s.scheduleZone(now.zone)
-    // Same rules = same clock (an alias of the phone's zone counts as the phone's).
-    val ownZone = zone.rules != now.zone.rules
+    val ownZone = s.scheduleHasOwnZone(now.zone)
     val city = describeZone(zone.id, locale, now.toInstant()).city
 
-    /** [time] in the phone's zone, plus the same moment in the schedule's zone if it differs. */
+    /** The line for a time already formatted on both clocks ([wait] only before a start). */
     @Composable
     fun line(
-        time: ZonedDateTime,
+        here: String,
+        there: String,
         wait: String?,
-        today: LocalDate = now.withZoneSameInstant(time.zone).toLocalDate(),
-    ): String {
-        val here = formatDayTime(context, time.toLocalDateTime(), today, locale)
-        val there = formatDayTime(context, time.withZoneSameInstant(zone).toLocalDateTime(), time.toLocalDate(), locale)
-        return when {
+    ): String =
+        when {
             wait != null && ownZone -> stringResource(R.string.schedule_next_start_in_zone, wait, here, there, city)
             wait != null -> stringResource(R.string.schedule_next_start_in, wait, here)
             ownZone -> stringResource(R.string.schedule_inside_until_zone, here, there, city)
             else -> stringResource(R.string.schedule_inside_until, here)
         }
-    }
+
+    @Composable
+    fun lineAt(
+        time: ZonedDateTime,
+        wait: String?,
+    ): String = formatDualTime(context, time, zone, now, locale).let { line(it.primary, it.secondary, wait) }
 
     // Longest case of either form: the widest short day name on both sides, 12 o'clock,
     // longest countdown. Laid out invisibly underneath to reserve the height.
     val widestDay = DayOfWeek.entries.maxBy { it.getDisplayName(TextStyle.SHORT, locale).length }
-    val sample =
-        now
-            .toLocalDate()
-            .with(TemporalAdjusters.next(widestDay))
-            .atTime(LocalTime.NOON)
-            .atZone(now.zone)
+    val sample = LocalDate.MIN.with(TemporalAdjusters.next(widestDay)).atTime(LocalTime.NOON)
+    val sampleTime = formatDayTime(context, sample, withDay = true, locale)
     val longestWait = listOf(now.plusDays(6).plusHours(23), now.plusHours(23).plusMinutes(59)).map { formatTimeUntil(now, it, locale) }.maxBy { it.length }
-    val sampleToday = sample.toLocalDate().minusDays(1)
-    val longest = listOf(line(sample, longestWait, sampleToday), line(sample, null, sampleToday))
+    val longest = listOf(line(sampleTime, sampleTime, longestWait), line(sampleTime, sampleTime, null))
 
     val text =
         when (status) {
-            is ScheduleStatus.Outside -> status.nextStart?.let { line(it, formatTimeUntil(now, it, locale)) }
-            is ScheduleStatus.Inside -> status.until?.let { line(it, null) }
+            is ScheduleStatus.Outside -> status.nextStart?.let { lineAt(it, formatTimeUntil(now, it, locale)) }
+            is ScheduleStatus.Inside -> status.until?.let { lineAt(it, null) }
             null -> null
         }
 

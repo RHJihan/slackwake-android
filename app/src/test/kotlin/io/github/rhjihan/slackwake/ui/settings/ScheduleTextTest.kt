@@ -3,6 +3,7 @@
 
 package io.github.rhjihan.slackwake.ui.settings
 
+import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -17,16 +18,19 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.rhjihan.slackwake.core.schedule.ScheduleStatus
 import io.github.rhjihan.slackwake.core.settings.AppSettings
 import io.github.rhjihan.slackwake.ui.theme.StatusColors
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -88,6 +92,35 @@ class ScheduleTextTest {
         compose.onNodeWithText("(", substring = true).assertDoesNotExist()
         settings = settings.copy(scheduleTimeZone = if (until.zone.rules == ZoneId.of("Asia/Tokyo").rules) "America/New_York" else "Asia/Tokyo")
         compose.onNodeWithText("(", substring = true).assertExists()
+    }
+
+    @Test fun `two clocks - both name the weekday when their dates differ, else only when not today`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dhaka = ZoneId.of("Asia/Dhaka")
+        val newYork = ZoneId.of("America/New_York")
+        val now = LocalDateTime.of(2026, 11, 23, 10, 0).atZone(dhaka) // Mon in Dhaka, Sun 23:00 in New York
+
+        // Mon 20:00 Dhaka = Mon 09:00 New York: same date. Monday is today in Dhaka only.
+        val same = formatDualTime(context, LocalDateTime.of(2026, 11, 23, 20, 0).atZone(dhaka), newYork, now, Locale.US)
+        assertFalse(same.primary, same.primary.startsWith("Mon"))
+        assertTrue(same.secondary, same.secondary.startsWith("Mon"))
+
+        // Tue 05:00 Dhaka = Mon 18:00 New York: different dates, so both are named.
+        val split = formatDualTime(context, LocalDateTime.of(2026, 11, 24, 5, 0).atZone(dhaka), newYork, now, Locale.US)
+        assertTrue(split.primary, split.primary.startsWith("Tue"))
+        assertTrue(split.secondary, split.secondary.startsWith("Mon"))
+
+        // Settings summary case: "until Sun 11:00 PM (Mon 10:00 AM your time)", even though
+        // 11:00 PM is today in New York and 10:00 AM is today on the phone.
+        val evening = LocalDateTime.of(2026, 11, 22, 23, 0).atZone(newYork)
+        val atNine = LocalDateTime.of(2026, 11, 23, 9, 0).atZone(dhaka)
+        val summary = formatDualTime(context, evening, dhaka, atNine, Locale.US)
+        assertTrue(summary.primary, summary.primary.startsWith("Sun"))
+        assertTrue(summary.secondary, summary.secondary.startsWith("Mon"))
+
+        // Same date, today on both clocks: no weekdays at all.
+        val plain = formatDualTime(context, LocalDateTime.of(2026, 11, 23, 11, 0).atZone(dhaka), dhaka, now, Locale.US)
+        assertFalse(plain.primary.startsWith("Mon") || plain.secondary.startsWith("Mon"))
     }
 
     @Test fun `clock uses the status colors - green inside, amber outside`() {
