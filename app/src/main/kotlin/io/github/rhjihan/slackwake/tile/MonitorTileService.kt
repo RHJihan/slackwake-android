@@ -23,9 +23,9 @@ import javax.inject.Inject
 
 /**
  * The tray icon's Android counterpart: tap toggles monitoring; the subtitle shows
- * Armed / Paused / Disabled with the matching bell. Only listens while visible.
- * Note: the shade is usually pulled down by a present user, so it will typically read
- * "Paused" — Armed is the state while the phone sits locked and unattended.
+ * Active / Ready / Scheduled / Not ready / Disabled with the matching bell. Only listens while
+ * visible. The shade is usually pulled down by a present user, so it typically reads
+ * "Ready"; Active is the state while the phone sits locked and unattended.
  */
 @AndroidEntryPoint
 class MonitorTileService : TileService() {

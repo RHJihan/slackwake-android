@@ -243,10 +243,10 @@ internal fun ScheduleStatusLine(
 
 /**
  * The status palette, so the clock reads like the status bell above it: green inside the
- * schedule (alerts can fire, as when Armed), amber outside it (on hold, as when Paused).
+ * schedule (as when Active or Ready), amber outside it (as when Scheduled).
  */
 internal fun ScheduleStatus.color(): Color =
     when (this) {
-        is ScheduleStatus.Inside -> StatusColors.Armed
-        is ScheduleStatus.Outside -> StatusColors.Paused
+        is ScheduleStatus.Inside -> StatusColors.Positive
+        is ScheduleStatus.Outside -> StatusColors.Caution
     }

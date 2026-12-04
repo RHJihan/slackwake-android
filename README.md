@@ -60,7 +60,7 @@ SlackWake treats a phone that has been **locked continuously** for longer than a
 - **Mute by keyword / Alert only by keyword**: same parser and matching rules as Windows.
 - **Monitoring schedule** *(Android-only)*: per-day windows ("weekdays 9–6", "every night 11 PM–7 AM"), including windows that cross midnight. Days follow your locale's week order and times your 12/24-hour setting; copy a window to other days in one tap. Switch it on or off from Home, which shows when it next starts, with a countdown.
 - **Backup & restore** *(Android-only)*: save settings to a JSON file anywhere the system file picker reaches (Downloads, Drive, USB), and restore with a confirmation and Undo. A Windows `settings.json` can be restored too. No storage permission; device-specific state (setup progress, diagnostics, the flash-warning choice, an alert sound this phone can't play) is never carried across.
-- **Quick Settings tile**: tap to toggle monitoring; subtitle shows Armed / Paused / Disabled.
+- **Quick Settings tile**: tap to toggle monitoring; subtitle shows Active / Ready / Scheduled / Not ready / Disabled.
 - **App shortcuts**: long-press the launcher icon for the four tray-menu toggles.
 - **Material 3**: dynamic color, light/dark following the system, edge-to-edge, TalkBack labels, font scaling to 200%.
 - **Zero network, zero account**: no Slack token, no API calls, no analytics, no crash reporting.
@@ -109,7 +109,7 @@ SlackWake treats a phone that has been **locked continuously** for longer than a
 | `MediaPlayer`, 0.5 s gap, cap | `MediaPlayer` on `USAGE_ALARM` with transient audio focus; same gap and cap | Volume follows the **alarm** volume. |
 | (no equivalent) | **Vibration** channel: pattern, Fixed/Gradual, intensity, build-up time; own auto-stop checkbox; quick toggle | New on Android. Uses alarm usage so Android 13+ doesn't drop it as a background vibration and silent mode doesn't block it. |
 | Flash floor 100 ms per half-cycle | Floor **200 ms** (default 500 ms unchanged) + photosensitivity warning | 100 ms = 5 flashes/s, over the WCAG 2.3.1 limit of 3/s. |
-| Tray icon: green / amber / slashed | Quick Settings tile + status pill: Armed / Paused / Disabled, same colors & bell | Android has no tray. |
+| Tray icon: green / amber / slashed | Quick Settings tile + status pill: Active / Ready / Scheduled / Not ready / Disabled, same colors & bell | Android has no tray. Idle is "Ready": the app is normally seen while the phone is in use, so the usual state reads as all good. |
 | Tray right-click toggles | Quick toggles at the top of settings + 4 dynamic app shortcuts | |
 | Start with Windows / Start minimized | **Dropped** | Android rebinds the listener after boot once access is granted; `onListenerDisconnected` → `requestRebind`. |
 | Test overlay | Test alert (bypasses the away gate) | |
@@ -198,7 +198,7 @@ Stored at `files/datastore/settings.json` in app-private storage, using the **sa
 | `KeywordAllowText` | string | `""` | Same rules as `KeywordFilterText`. Muting wins on overlap. |
 | `VerboseDiagnostics` | bool | `false` | *Android only.* Also log notification titles/text. Warning shown when enabled. |
 | `OnboardingCompleted` | bool | `false` | *Android only.* |
-| `ScheduleEnabled` | bool | `false` | *Android only.* Only alert inside the per-day windows below. Checked when a ping arrives (no alarms or timers), so it is exact and unaffected by Doze. Outside them, status reads "Paused" with "Outside your schedule." Also a quick toggle on Home. |
+| `ScheduleEnabled` | bool | `false` | *Android only.* Only alert inside the per-day windows below. Checked when a ping arrives (no alarms or timers), so it is exact and unaffected by Doze. Outside them, status reads "Scheduled" with "Outside your schedule." Also a quick toggle on Home. |
 | `ScheduleTimeZone` | string | `""` | *Android only.* IANA zone ID the schedule's times are in (e.g. `America/New_York`); empty = follow the phone's zone. Stored as an ID so the zone's DST rules apply; an invalid ID falls back to the phone's zone. The Schedule section shows the zone and, when it isn't the phone's, its current time. |
 | `ScheduleDays` | list | Mon–Fri 09:00–18:00, Sat/Sun off | *Android only.* Seven `{Enabled, StartMinute, EndMinute}` entries, Monday first; minutes after local midnight. A window belongs to the day it starts: if the end is at or before the start it runs into the next day (Mon 23:00–07:00 = Mon 11 PM → Tue 7 AM). Start = end means 24 hours. Overlapping windows merge. |
 | `PhotosensitivityWarningDismissed` | bool | `false` | *Android only.* "Don’t show this again" was ticked on the flash warning (only saved when you confirm). |
@@ -211,8 +211,10 @@ Stored at `files/datastore/settings.json` in app-private storage, using the **sa
 ## Usage
 
 - **Status at a glance**: the status card, the Quick Settings tile and the bell icon agree:
-  - **Armed** (green bell): locked long enough; the next Slack ping fires an alert.
-  - **Paused** (amber outline): monitoring is on, but you're using the phone or it's outside your schedule. While you're looking at the settings screen it will always say Paused.
+  - **Active** (green bell): locked long enough; the next Slack ping fires an alert.
+  - **Ready** (green outline): monitoring is on and you're using the phone; alerts start once you're away. While you're looking at the settings screen it will always say Ready.
+  - **Scheduled** (amber outline): monitoring is on, but it's outside your schedule.
+  - **Not ready** (amber outline): monitoring is on, but something stops every alert (notification access is off or not connected yet). The reason is shown under it.
   - **Disabled** (slashed): monitoring is off.
 - **Schedule at a glance**: with a schedule on, Home shows under the status card either when monitoring next turns on ("Next scheduled start in 1 hr, 5 min · Mon 8:00 PM (9:00 AM New York)", amber clock) or, inside the schedule, when it ends ("Inside schedule hours until Tue 8:00 AM (Mon 9:00 PM New York)", green clock). Times are in the phone's zone; the schedule's own time and zone follow in parentheses only when its zone differs.
 - **Quick toggles**: Home has Enable monitoring, Monitor on a schedule, Sound alert, Vibration, Visual alert, Stop alert automatically. Long-press the launcher icon for Enable monitoring, Sound alert, Visual alert and Stop alert automatically.
@@ -266,7 +268,7 @@ SlackWake.Android/
 │   ├── color/                      # hex, HSV, WCAG contrast, overlay palette
 │   ├── gate/                       # AwayTracker, AlertGate
 │   ├── alert/AlertSession.kt       # delay, loop gap, auto-stop timing
-│   └── status/MonitorStatus.kt     # Armed/Paused/Disabled + status sentence
+│   └── status/MonitorStatus.kt     # Active/Ready/Scheduled/Not ready/Disabled + sentence
 └── app/src/main/kotlin/…/
     ├── listener/                   # NotificationListenerService, parser, dedupe, monitor
     ├── alert/                      # controller, notifier, AlertActivity, AlertScreen
@@ -295,7 +297,7 @@ SlackWake.Android/
 | Symptom | Likely cause / fix |
 | --- | --- |
 | Status says notification access is off | Grant it in *Setup → Notification access*. |
-| Never armed / never alerts | (1) The phone must stay **locked** for the away timeout. (2) Slack must actually post a notification: check Slack's DND and channel settings. (3) After an alert, SlackWake waits for an unlock before it can fire again. |
+| Never becomes Active / never alerts | (1) The phone must stay **locked** for the away timeout. (2) Slack must actually post a notification: check Slack's DND and channel settings. (3) After an alert, SlackWake waits for an unlock before it can fire again. |
 | Heads-up notification instead of fullscreen | Android 14+: allow *Full screen notifications* for SlackWake. Fullscreen intents also become heads-up when the phone is unlocked and in use. |
 | No sound | Alarm volume is 0, or *Sound alert* is off. A deleted custom file falls back to the default alarm (see the log). |
 | No vibration / always full strength | *Vibration alert* off, or the system's *Alarm vibration* / *Vibration & haptics* setting is off. Phones whose motor has no amplitude control ignore intensity and gradual mode. |

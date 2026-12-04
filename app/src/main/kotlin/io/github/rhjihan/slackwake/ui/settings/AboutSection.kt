@@ -63,7 +63,7 @@ fun AboutSection(versionName: String = BuildConfig.VERSION_NAME) {
         ListItem(
             headlineContent = { Text(stringResource(R.string.about_app)) },
             supportingContent = { Text(stringResource(R.string.about_version, versionName)) },
-            leadingContent = { Icon(painterResource(R.drawable.ic_bell_armed), contentDescription = null, tint = StatusColors.Armed) },
+            leadingContent = { Icon(painterResource(R.drawable.ic_bell), contentDescription = null, tint = StatusColors.Positive) },
             colors = colors,
         )
         // The developer's name is the link to their website.

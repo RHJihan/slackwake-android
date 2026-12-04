@@ -23,15 +23,18 @@
     <string name="alert_dismiss_a11y">Dismiss alert</string>
     <string name="alert_a11y_description">Slack alert. Double-tap to dismiss.</string>
 
-    <!-- Status (ported from MainViewModel.ComputeStatusText; Active/Idle → Armed/Paused) -->
-    <string name="state_armed">Armed</string>
-    <string name="state_paused">Paused</string>
+    <!-- Status (ported from MainViewModel.ComputeStatusText; Idle → Ready, plus Scheduled) -->
+    <string name="state_active">Active</string>
+    <string name="state_ready">Ready</string>
+    <string name="state_scheduled">Scheduled</string>
+    <string name="state_not_ready">Not ready</string>
     <string name="state_disabled">Disabled</string>
     <string name="status_disabled">Slack pings won\'t wake you.</string>
-    <string name="status_paused">Waiting until you\'re away.</string>
-    <string name="status_armed_all">The next Slack ping wakes you.</string>
+    <string name="status_ready">Wakes you once you\'re away.</string>
+    <string name="status_active_all">The next Slack ping wakes you.</string>
     <string name="status_off_schedule">Outside your schedule.</string>
-    <string name="status_armed_keywords">Only keyword pings wake you.</string>
+    <string name="status_not_ready">Slack pings can\'t wake you yet.</string>
+    <string name="status_active_keywords">Only keyword pings wake you.</string>
     <string name="problem_listener_missing">Notification access is off, so SlackWake can\'t see Slack notifications.</string>
     <string name="problem_listener_disconnected">Waiting for Android to connect the notification listener.</string>
     <string name="problem_notifications_blocked">Notifications are blocked: alerts will only play a sound.</string>

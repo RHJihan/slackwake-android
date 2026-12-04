@@ -38,16 +38,16 @@ enum class QuickToggle(
         R.string.toggle_enabled,
         R.string.shortcut_monitoring_on,
         R.string.shortcut_monitoring_off,
-        R.drawable.ic_bell_armed,
+        R.drawable.ic_bell,
     ),
-    SOUND("toggle_sound", R.string.toggle_sound, R.string.shortcut_sound_on, R.string.shortcut_sound_off, R.drawable.ic_bell_paused),
-    VISUAL("toggle_visual", R.string.toggle_visual, R.string.shortcut_visual_on, R.string.shortcut_visual_off, R.drawable.ic_bell_paused),
+    SOUND("toggle_sound", R.string.toggle_sound, R.string.shortcut_sound_on, R.string.shortcut_sound_off, R.drawable.ic_bell_outline),
+    VISUAL("toggle_visual", R.string.toggle_visual, R.string.shortcut_visual_on, R.string.shortcut_visual_off, R.drawable.ic_bell_outline),
     AUTO_STOP(
         "toggle_autostop",
         R.string.toggle_autostop,
         R.string.shortcut_autostop_on,
         R.string.shortcut_autostop_off,
-        R.drawable.ic_bell_disabled,
+        R.drawable.ic_bell_off,
     ),
     ;
 

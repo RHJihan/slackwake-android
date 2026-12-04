@@ -174,8 +174,8 @@ private fun PrereqRow(
 ) {
     val (icon: ImageVector, tint) =
         when (done) {
-            true -> Icons.Filled.CheckCircle to StatusColors.Armed
-            false -> Icons.Filled.ErrorOutline to if (optional) StatusColors.Paused else MaterialTheme.colorScheme.error
+            true -> Icons.Filled.CheckCircle to StatusColors.Positive
+            false -> Icons.Filled.ErrorOutline to if (optional) StatusColors.Caution else MaterialTheme.colorScheme.error
             null -> Icons.Outlined.Info to MaterialTheme.colorScheme.primary
         }
     Card(Modifier.fillMaxWidth().then(if (tag != null) Modifier.testTag(tag) else Modifier)) {
@@ -192,7 +192,7 @@ private fun PrereqRow(
                 ) {
                     Text(
                         stringResource(R.string.prereq_granted),
-                        color = StatusColors.Armed,
+                        color = StatusColors.Positive,
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }

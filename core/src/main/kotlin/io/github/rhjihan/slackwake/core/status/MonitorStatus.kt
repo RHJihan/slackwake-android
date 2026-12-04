@@ -6,27 +6,48 @@ package io.github.rhjihan.slackwake.core.status
 import io.github.rhjihan.slackwake.core.schedule.ScheduleStatus
 
 /**
- * Tile subtitle / status-pill state. Windows called these Active / Idle / Disabled
- * (from SlackWake's own perspective); Android uses Armed / Paused / Disabled.
+ * Tile subtitle / status-pill state, in the user's terms (Windows: Active / Idle /
+ * Disabled). The app is normally seen while the phone is in use, so READY is the usual
+ * state on screen; ACTIVE is the locked, unattended phone.
  */
-enum class MonitorState { ARMED, PAUSED, DISABLED }
+enum class MonitorState {
+    /** Away long enough: the next Slack ping raises the alert. */
+    ACTIVE,
 
-/** A prerequisite that stops alerts from working as intended, most severe first. */
-enum class Problem {
+    /** On, but the user is using the phone: alerts start once they're away. */
+    READY,
+
+    /** On, but outside the monitoring schedule. */
+    SCHEDULED,
+
+    /** On, but a [Problem.blocksAlerts] problem means no ping can raise an alert. */
+    NOT_READY,
+
+    /** Monitoring switched off. */
+    DISABLED,
+}
+
+/**
+ * A prerequisite that stops alerts from working as intended, most severe first.
+ * [blocksAlerts]: no Slack ping can raise an alert at all (rather than a weaker one).
+ */
+enum class Problem(
+    val blocksAlerts: Boolean,
+) {
     /** Notification listener access not granted: nothing can be detected. */
-    LISTENER_ACCESS_MISSING,
+    LISTENER_ACCESS_MISSING(blocksAlerts = true),
 
     /** Access granted but the system has not (re)bound the listener yet. */
-    LISTENER_DISCONNECTED,
+    LISTENER_DISCONNECTED(blocksAlerts = true),
 
     /** POST_NOTIFICATIONS denied (13+): only the sound will alert. */
-    NOTIFICATIONS_BLOCKED,
+    NOTIFICATIONS_BLOCKED(blocksAlerts = false),
 
     /** Alerts channel turned off/down by the user in system settings. */
-    ALERT_CHANNEL_BLOCKED,
+    ALERT_CHANNEL_BLOCKED(blocksAlerts = false),
 
     /** Full-screen intent not allowed (14+): alerts fall back to a heads-up notification. */
-    FULL_SCREEN_DENIED,
+    FULL_SCREEN_DENIED(blocksAlerts = false),
 }
 
 /** Which status sentence to show; mapped to string resources by the app. */
@@ -34,16 +55,19 @@ enum class StatusDetail {
     DISABLED,
 
     /** Port of "Idle: alerts paused while using the computer". */
-    PAUSED_PRESENT,
+    READY,
 
     /** Android-only: monitoring is on but the current time is outside the schedule. */
-    PAUSED_OFF_SCHEDULE,
+    OFF_SCHEDULE,
+
+    /** Android-only: on, but a blocking problem (shown with it) stops every alert. */
+    NOT_READY,
 
     /** Port of "Active: overlay armed for the next Slack ping". */
-    ARMED_ALL,
+    ACTIVE_ALL,
 
     /** Port of "Active: overlay armed only for pings matching your keywords". */
-    ARMED_KEYWORDS_ONLY,
+    ACTIVE_KEYWORDS_ONLY,
 }
 
 data class MonitorStatus(
@@ -67,11 +91,13 @@ object StatusCalculator {
         // Disabled ignores the schedule, so none is reported.
         if (!enabled) return MonitorStatus(MonitorState.DISABLED, StatusDetail.DISABLED, null)
         val problem = Problem.entries.firstOrNull { it in problems }
+        // Most actionable first: a blocking problem outranks the schedule and presence.
         return when {
-            schedule is ScheduleStatus.Outside -> MonitorStatus(MonitorState.PAUSED, StatusDetail.PAUSED_OFF_SCHEDULE, problem, schedule)
-            !armed -> MonitorStatus(MonitorState.PAUSED, StatusDetail.PAUSED_PRESENT, problem, schedule)
-            allowListActive -> MonitorStatus(MonitorState.ARMED, StatusDetail.ARMED_KEYWORDS_ONLY, problem, schedule)
-            else -> MonitorStatus(MonitorState.ARMED, StatusDetail.ARMED_ALL, problem, schedule)
+            problem?.blocksAlerts == true -> MonitorStatus(MonitorState.NOT_READY, StatusDetail.NOT_READY, problem, schedule)
+            schedule is ScheduleStatus.Outside -> MonitorStatus(MonitorState.SCHEDULED, StatusDetail.OFF_SCHEDULE, problem, schedule)
+            !armed -> MonitorStatus(MonitorState.READY, StatusDetail.READY, problem, schedule)
+            allowListActive -> MonitorStatus(MonitorState.ACTIVE, StatusDetail.ACTIVE_KEYWORDS_ONLY, problem, schedule)
+            else -> MonitorStatus(MonitorState.ACTIVE, StatusDetail.ACTIVE_ALL, problem, schedule)
         }
     }
 }

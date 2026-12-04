@@ -71,11 +71,11 @@
             android:name=".alert.AlertActionReceiver"
             android:exported="false" />
 
-        <!-- Quick Settings tile: tray-icon parity (toggle + Armed/Paused/Disabled). -->
+        <!-- Quick Settings tile: tray-icon parity (toggle + Active/Ready/Scheduled/Not ready/Disabled). -->
         <service
             android:name=".tile.MonitorTileService"
             android:exported="true"
-            android:icon="@drawable/ic_bell_armed"
+            android:icon="@drawable/ic_bell"
             android:label="@string/tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

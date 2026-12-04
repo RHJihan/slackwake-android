@@ -96,13 +96,13 @@ class ComponentsTest {
     @Test fun `status pill announces state, sentence and problem`() {
         compose.setContent {
             MaterialTheme {
-                StatusPill(MonitorStatus(MonitorState.ARMED, StatusDetail.ARMED_KEYWORDS_ONLY, Problem.FULL_SCREEN_DENIED))
+                StatusPill(MonitorStatus(MonitorState.ACTIVE, StatusDetail.ACTIVE_KEYWORDS_ONLY, Problem.FULL_SCREEN_DENIED))
             }
         }
         compose
             .onNodeWithContentDescription("Only keyword pings wake you", substring = true)
             .assertExists()
-        compose.onNodeWithContentDescription("Status: Armed.", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Status: Active.", substring = true).assertExists()
         compose.onNodeWithContentDescription("heads-up notification", substring = true).assertExists()
     }
 
@@ -111,7 +111,7 @@ class ComponentsTest {
         compose.setContent { MaterialTheme { Column(Modifier.width(360.dp)) { StatusPill(status, Modifier.testTag("pill")) } } }
         val height = compose.onNodeWithTag("pill").getUnclippedBoundsInRoot().height
         StatusDetail.entries.forEach { detail ->
-            status = MonitorStatus(MonitorState.PAUSED, detail, null)
+            status = MonitorStatus(MonitorState.READY, detail, null)
             compose.onNodeWithTag("pill").assertHeightIsEqualTo(height)
         }
     }

@@ -64,7 +64,7 @@ sealed interface BackupMessage {
 
 data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
-    val status: MonitorStatus = MonitorStatus(MonitorState.PAUSED, StatusDetail.PAUSED_PRESENT, null),
+    val status: MonitorStatus = MonitorStatus(MonitorState.READY, StatusDetail.READY, null),
     val prereqs: PrereqState = PrereqState.ALL_GRANTED,
     val soundLabel: String = "",
     val previewing: String? = null,

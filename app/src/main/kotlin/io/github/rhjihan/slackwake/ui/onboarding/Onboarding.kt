@@ -107,9 +107,9 @@ fun OnboardingScreen(viewModel: OnboardingViewModel) {
                 when (step) {
                     0 -> {
                         Icon(
-                            painterResource(R.drawable.ic_bell_armed),
+                            painterResource(R.drawable.ic_bell),
                             contentDescription = null,
-                            tint = StatusColors.Armed,
+                            tint = StatusColors.Positive,
                             modifier = Modifier.size(72.dp).align(Alignment.CenterHorizontally),
                         )
                         Title(stringResource(R.string.onboarding_welcome_title))

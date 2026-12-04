@@ -114,9 +114,9 @@ class SettingsScreenTest {
         compose.onNodeWithText("Both filters are on").assertExists()
     }
 
-    @Test fun statusIsPausedWhileTheUserIsLookingAndDisabledWhenOff() {
-        // Viewing settings means the device is unlocked, so monitoring is Paused, not Armed.
-        compose.onNodeWithContentDescription("Status: Paused.", substring = true).assertExists()
+    @Test fun statusIsReadyWhileTheUserIsLookingAndDisabledWhenOff() {
+        // Viewing settings means the device is unlocked, so monitoring is Ready, not Active.
+        compose.onNodeWithContentDescription("Status: Ready.", substring = true).assertExists()
         compose.onNodeWithTag("toggle_enabled").performClick()
         compose.waitUntil(5_000) {
             compose.onAllNodesWithContentDescription("Status: Disabled.", substring = true).fetchSemanticsNodes().isNotEmpty()

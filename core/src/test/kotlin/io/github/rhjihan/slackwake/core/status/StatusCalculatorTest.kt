@@ -18,16 +18,16 @@ class StatusCalculatorTest {
         assertEquals(MonitorStatus(MonitorState.DISABLED, StatusDetail.DISABLED, null), s)
     }
 
-    @Test fun `paused while present`() {
+    @Test fun `ready while present`() {
         val s = StatusCalculator.compute(enabled = true, armed = false, allowListActive = true, problems = emptyList())
-        assertEquals(MonitorState.PAUSED, s.state)
-        assertEquals(StatusDetail.PAUSED_PRESENT, s.detail)
+        assertEquals(MonitorState.READY, s.state)
+        assertEquals(StatusDetail.READY, s.detail)
         assertNull(s.problem)
     }
 
-    @Test fun `armed text calls out an active allow-list`() {
-        assertEquals(StatusDetail.ARMED_ALL, StatusCalculator.compute(true, true, false, emptyList()).detail)
-        assertEquals(StatusDetail.ARMED_KEYWORDS_ONLY, StatusCalculator.compute(true, true, true, emptyList()).detail)
+    @Test fun `active text calls out an active allow-list`() {
+        assertEquals(StatusDetail.ACTIVE_ALL, StatusCalculator.compute(true, true, false, emptyList()).detail)
+        assertEquals(StatusDetail.ACTIVE_KEYWORDS_ONLY, StatusCalculator.compute(true, true, true, emptyList()).detail)
     }
 
     @Test fun `most severe problem wins regardless of input order`() {
@@ -41,6 +41,28 @@ class StatusCalculatorTest {
         assertEquals(Problem.LISTENER_ACCESS_MISSING, s.problem)
     }
 
+    @Test fun `a blocking problem makes it not ready, over schedule and presence`() {
+        val outside = ScheduleStatus.Outside(null)
+        for (problem in Problem.entries.filter { it.blocksAlerts }) {
+            val s = StatusCalculator.compute(true, true, false, listOf(problem), schedule = outside)
+            assertEquals(MonitorStatus(MonitorState.NOT_READY, StatusDetail.NOT_READY, problem, outside), s)
+        }
+    }
+
+    @Test fun `a non-blocking problem is shown but keeps the state`() {
+        for (problem in Problem.entries.filterNot { it.blocksAlerts }) {
+            assertEquals(MonitorState.READY, StatusCalculator.compute(true, false, false, listOf(problem)).state)
+            assertEquals(MonitorState.ACTIVE, StatusCalculator.compute(true, true, false, listOf(problem)).state)
+        }
+    }
+
+    @Test fun `only missing or disconnected notification access blocks alerts`() {
+        assertEquals(
+            setOf(Problem.LISTENER_ACCESS_MISSING, Problem.LISTENER_DISCONNECTED),
+            Problem.entries.filter { it.blocksAlerts }.toSet(),
+        )
+    }
+
     @Test fun `duration parts`() {
         assertEquals(DurationParts(6, 15), DurationParts.of(375))
         assertEquals(DurationParts(0, 45), DurationParts.of(45))
@@ -48,10 +70,10 @@ class StatusCalculatorTest {
         assertTrue(DurationParts.showFriendly(61))
     }
 
-    @Test fun `outside the schedule is paused with its own sentence`() {
+    @Test fun `outside the schedule is its own state`() {
         val outside = ScheduleStatus.Outside(null)
         val s = StatusCalculator.compute(enabled = true, armed = false, allowListActive = false, problems = emptyList(), schedule = outside)
-        assertEquals(MonitorStatus(MonitorState.PAUSED, StatusDetail.PAUSED_OFF_SCHEDULE, null, outside), s)
+        assertEquals(MonitorStatus(MonitorState.SCHEDULED, StatusDetail.OFF_SCHEDULE, null, outside), s)
         val off = StatusCalculator.compute(enabled = false, armed = false, allowListActive = false, problems = emptyList(), schedule = outside)
         assertEquals("disabled wins over schedule", MonitorState.DISABLED, off.state)
     }
@@ -61,9 +83,9 @@ class StatusCalculatorTest {
         val outside = ScheduleStatus.Outside(time)
         assertEquals(outside, StatusCalculator.compute(true, false, false, emptyList(), schedule = outside).schedule)
         val inside = ScheduleStatus.Inside(time)
-        val armed = StatusCalculator.compute(true, true, false, emptyList(), schedule = inside)
-        assertEquals(MonitorState.ARMED, armed.state)
-        assertEquals(inside, armed.schedule)
+        val active = StatusCalculator.compute(true, true, false, emptyList(), schedule = inside)
+        assertEquals(MonitorState.ACTIVE, active.state)
+        assertEquals(inside, active.schedule)
         assertNull(StatusCalculator.compute(false, true, false, emptyList(), schedule = inside).schedule)
     }
 }

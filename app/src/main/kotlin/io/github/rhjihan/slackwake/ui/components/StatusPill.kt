@@ -36,32 +36,36 @@ import io.github.rhjihan.slackwake.ui.theme.StatusColors
 
 fun MonitorState.label(): Int =
     when (this) {
-        MonitorState.ARMED -> R.string.state_armed
-        MonitorState.PAUSED -> R.string.state_paused
+        MonitorState.ACTIVE -> R.string.state_active
+        MonitorState.READY -> R.string.state_ready
+        MonitorState.SCHEDULED -> R.string.state_scheduled
+        MonitorState.NOT_READY -> R.string.state_not_ready
         MonitorState.DISABLED -> R.string.state_disabled
     }
 
+/** Solid bell only while alerts are live; outlined while on but waiting; slashed when off. */
 fun MonitorState.icon(): Int =
     when (this) {
-        MonitorState.ARMED -> R.drawable.ic_bell_armed
-        MonitorState.PAUSED -> R.drawable.ic_bell_paused
-        MonitorState.DISABLED -> R.drawable.ic_bell_disabled
+        MonitorState.ACTIVE -> R.drawable.ic_bell
+        MonitorState.READY, MonitorState.SCHEDULED, MonitorState.NOT_READY -> R.drawable.ic_bell_outline
+        MonitorState.DISABLED -> R.drawable.ic_bell_off
     }
 
 fun MonitorState.color(): Color =
     when (this) {
-        MonitorState.ARMED -> StatusColors.Armed
-        MonitorState.PAUSED -> StatusColors.Paused
+        MonitorState.ACTIVE, MonitorState.READY -> StatusColors.Positive
+        MonitorState.SCHEDULED, MonitorState.NOT_READY -> StatusColors.Caution
         MonitorState.DISABLED -> StatusColors.Disabled
     }
 
 fun StatusDetail.text(): Int =
     when (this) {
         StatusDetail.DISABLED -> R.string.status_disabled
-        StatusDetail.PAUSED_PRESENT -> R.string.status_paused
-        StatusDetail.PAUSED_OFF_SCHEDULE -> R.string.status_off_schedule
-        StatusDetail.ARMED_ALL -> R.string.status_armed_all
-        StatusDetail.ARMED_KEYWORDS_ONLY -> R.string.status_armed_keywords
+        StatusDetail.READY -> R.string.status_ready
+        StatusDetail.OFF_SCHEDULE -> R.string.status_off_schedule
+        StatusDetail.NOT_READY -> R.string.status_not_ready
+        StatusDetail.ACTIVE_ALL -> R.string.status_active_all
+        StatusDetail.ACTIVE_KEYWORDS_ONLY -> R.string.status_active_keywords
     }
 
 fun Problem.text(): Int =

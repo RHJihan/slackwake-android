@@ -14,10 +14,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-/** Status colors from the Windows status dot (traffic-light / presence convention). */
+/**
+ * Status colors from the Windows status dot (traffic-light convention), named by meaning:
+ * the status bell, the schedule clock and the setup checklists all draw from them.
+ */
 object StatusColors {
-    val Armed = Color(0xFF2EB67D)
-    val Paused = Color(0xFFE3B341)
+    /** All good: Active or Ready, inside the schedule, a step done. */
+    val Positive = Color(0xFF2EB67D)
+
+    /** Waiting on something: Scheduled or Not ready, outside the schedule, an optional step open. */
+    val Caution = Color(0xFFE3B341)
+
+    /** Monitoring off. */
     val Disabled = Color(0xFFE5484D)
 }
 

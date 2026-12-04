@@ -124,7 +124,7 @@ class ScheduleTextTest {
     }
 
     @Test fun `clock uses the status colors - green inside, amber outside`() {
-        assertEquals(StatusColors.Armed, ScheduleStatus.Inside(null).color())
-        assertEquals(StatusColors.Paused, ScheduleStatus.Outside(null).color())
+        assertEquals(StatusColors.Positive, ScheduleStatus.Inside(null).color())
+        assertEquals(StatusColors.Caution, ScheduleStatus.Outside(null).color())
     }
 }
